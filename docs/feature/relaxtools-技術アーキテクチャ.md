@@ -145,19 +145,22 @@ ADR-001 で Excel-DNA 採用を決定。実装言語と .NET ランタイムバ�
 ## 根拠
 
 ### .NET 8 (LTS) を選ぶ理由
-- LTS（Long Term Support）で 2026 年 11 月までサポート。Phase 4 完了想定（2028 年）まで現役。
-- Excel-DNA 1.9.0 が .NET 6/8 を正式サポート。
+- LTS（Long Term Support）で 2026 年 11 月までサポート。Phase 1〜2 の安定基盤として採用。
+- Phase 3/4 開始前（2027年以降）に .NET 10 LTS（2025年11月リリース済、2028年11月までサポート）への移行を計画。
+- Excel-DNA 1.9.0 が .NET 6/8 を正式サポート（ランタイム同梱・自己完結配布には別途検証が必要。参考: https://excel-dna.net/docs/guides-basic/dotnet-runtime-support）。
 - `Span<T>` / `Memory<T>` による大量行高速処理（Pro 版の競争優位）。
 - `System.Text.Json`、`HttpClient` の最新版で AI 連携 API（Claude/GPT）実装が堅牢。
-- Native AOT で起動時間短縮（Excel アドインの起動遅延はユーザー不満の主因）。
+- Native AOT は Excel-DNA アドイン本体（`.xll`）には適用困難（Excel プロセス内で .NET ランタイムをホストする構造のため）。CLI ツールや補助プロセスには適用候補。
 
 ### .NET Framework 4.6.2+ 互換ビルド併用
 - 法人環境で Excel 2013/2016 + 古い Windows 10 上でも動作させる必要がある。
-- マルチターゲット（`<TargetFrameworks>net8.0;net462</TargetFrameworks>`）で 1 ソースから両ビルド出力。
+- マルチターゲット（`<TargetFrameworks>net8.0-windows;net462</TargetFrameworks>`）で 1 ソースから両ビルド出力。
+- **配布成果物**: .NET 8 版と .NET Framework 版、それぞれ 32bit/64bit Excel 向けに個別の `.xll` を生成（計4ファイル）。インストーラまたは自動検出スクリプトで適切なバージョンを配置。参考: https://excel-dna.net/docs/guides-basic/installing-your-add-in/
 
 ### .NET 9 を選ばない理由
-- STS（Standard Term Support、18 か月）でサポートが Phase 3 中盤で切れる。
-- LTS の安定性を優先。.NET 10 LTS（2025 年 11 月リリース予定）がリリース後に検討。
+- STS（Standard Term Support）でサポートが 2027年5月に終了（24か月サポートに延長済みだが LTS ではない）。
+- Phase 4 までの標準基盤としては LTS の安定性を優先。
+- 参考: https://devblogs.microsoft.com/dotnet/dotnet-sts-releases-supported-for-24-months/
 
 ### F# / VB.NET を選ばない理由
 - F#: 個人開発者の人材市場・将来の保守受託性が低い。Excel-DNA でも対応可だが採用メリットなし。
@@ -167,11 +170,12 @@ ADR-001 で Excel-DNA 採用を決定。実装言語と .NET ランタイムバ�
 
 ### Positive
 - 最新 .NET の生産性とパフォーマンスを享受。
-- 法人環境カバー率 99% 以上（Excel 2013 以降）。
+- 法人環境の主要構成（Windows 10/11 + Microsoft 365 Excel / Excel 2016/2019/2021、32bit/64bit）をカバー。ただし「99%」等の数値は .NET 8 ランタイム配布可否、管理者権限なしインストール、信頼済み場所ポリシー等の検証後に確定。
 
 ### Negative
-- マルチターゲットビルドの CI 設定がやや複雑。
+- マルチターゲットビルドの CI 設定がやや複雑（4ファイル生成、署名、配布の自動化）。
 - 古い環境のサポート工数が継続的に発生。
+- 32bit Excel のメモリ制約（約1.5GB上限）を考慮した機能制限が必要な場合あり。
 
 ---
 
@@ -201,7 +205,7 @@ Excel Online（ブラウザ版）、Excel for Mac、Excel for iPad へのリー�
 - デュアルコードベースは個人開発者 1 名の保守容量を超える。
 
 ### Phase 4 で Office.js を追加する理由
-- AppSource（Microsoft Marketplace）への出展は Web Add-in/SaaS のみ可能。法人広域配布の決め手。
+- Microsoft AppSource（Microsoft commercial marketplace）への Office Add-in 出展は Web Add-in（Office.js）形式が必要。Excel-DNA 版は AppSource 経由での配布対象外のため、自社サイト直販を継続。
 - 法人エンタープライズ案件で「全社展開時に Mac ユーザーも含めたい」という要件が高頻度で発生。
 - Excel Copilot/Agent との将来連携は Office.js 経路が必須。
 
@@ -249,13 +253,13 @@ Excel Online（ブラウザ版）、Excel for Mac、Excel for iPad へのリー�
 ## 根拠
 
 ### Azure を選ぶ理由
-- Excel-DNA / Office.js / Microsoft Graph / AppSource すべて Microsoft エコシステム。Azure 一択で運用負荷最小化。
-- Microsoft Partner Network 経由で AppSource SaaS Offer を出す場合、Azure 課金統合が標準。
+- Excel-DNA / Office.js / Microsoft Graph すべて Microsoft エコシステム。Azure 一択で運用負荷最小化。
+- Phase 4 で Office.js 版を AppSource に出展する場合、Azure Marketplace 統合が容易。ただし Excel-DNA 版は AppSource 対象外のため、Azure 課金統合は Office.js 版にのみ適用。
 - 個人開発者でも月数千円から開始可能（App Service B1 = 約 ¥1,800/月、Azure SQL Basic = 約 ¥600/月）。
 
-### Phase 1〜2 でバックエンドを持たない理由
+### Phase 0〜2 でバックエンドを持たない理由
 - Phase 2 まではローカル完結機能のみ。サーバー稼働コスト（月数千円）を売上ゼロのまま負担すべきでない。
-- ライセンス認証も Phase 2 まではオフライン認証（暗号化されたライセンスファイル方式）で代替。
+- **Phase 0〜2 のライセンス方式**: Free 版は認証なし。有料版テスト配布は署名済み設定ファイル（JSON + Ed25519 署名）で簡易的に管理。暗号化ライセンスファイル方式は Phase 3 以降に本格実装。
 - Phase 3 着手時に SaaS バックエンドを構築。
 
 ### ASP.NET Core Minimal API を選ぶ理由
@@ -285,8 +289,11 @@ Excel Online（ブラウザ版）、Excel for Mac、Excel for iPad へのリー�
 | Phase | 月額 | 内訳 |
 |---|---|---|
 | Phase 1〜2 | ¥0 | バックエンドなし |
-| Phase 3 初期 | ¥3,000〜5,000 | App Service B1 + Azure SQL Basic + Storage |
-| Phase 4 | ¥10,000〜30,000 | 法人席数に応じてスケール |
+| Phase 3 初期 | ¥5,000〜8,000 | App Service B1 (¥1,800) + Azure SQL Basic (¥600) + Storage (¥500) + Key Vault (¥300) + Application Insights (¥500〜) + 送信帯域 (¥200〜) |
+| Phase 4 初期 | ¥15,000〜40,000 | 上記 + Container Apps (¥3,000〜) + Container Registry (¥600) + Log Analytics (¥1,000〜) + AI API 従量課金 (¥3,000〜) + バックアップ (¥500) |
+| Phase 4 成長期 | ¥30,000〜100,000 | 法人席数・API呼出し量に応じてスケール |
+
+**撤退基準**: Phase 3 で MRR ¥50,000 未達が 6か月継続の場合、App Service 継続 vs Functions 従量課金への切替えを検討。Container Apps 移行は MRR ¥200,000 以上で検討。
 
 ---
 
@@ -387,16 +394,25 @@ Excel Online（ブラウザ版）、Excel for Mac、Excel for iPad へのリー�
 ### ハイブリッド方式の優位性
 - Kutools / AbleBits / JetBrains 等の業界標準パターン。
 - 30 日猶予はユーザー体験を損なわず、不正利用は十分抑止可能。
-- ライセンス取消・席数変更がサーバー側で即時反映可能。
+- **注意**: ライセンス取消・席数変更は「次回オンライン認証成功時」または「猶予期限後」に反映。完全なリアルタイム反映ではない。
+- 法人向け緊急停止が必要な場合は猶予期間短縮（例: 7日）オプション、管理者による端末解除 API、プロキシ設定サポート、監査ログの反映遅延に関する SLA 明記を検討。
 
 ### HWID 紐付け
 - Windows 端末の `MachineGuid`（HKLM\SOFTWARE\Microsoft\Cryptography）を SHA256 ハッシュ化して使用。
+- **制限事項**: 法人のマスターイメージ複製、VDI 環境、端末再キッティングで HWID が重複・変更する場合あり。以下の対策を実装:
+  - 端末解除フロー（ユーザーセルフサービスまたは管理者 API）
+  - VDI 例外ルール（永続 VDI は通常扱い、非永続 VDI は別識別子または席数ベース）
+  - プライバシーポリシーで端末識別子の取扱い・同意を明記
 - 1 ライセンス = 1 端末を基本とし、買い切り版は 2 端末まで許可（自宅 + 会社想定）。
 - 法人サブスクは席数で柔軟に管理。
 
 ### 技術スタック
 - フロント: Excel-DNA から `HttpClient` で REST API 呼出し。
 - バックエンド: ASP.NET Core Minimal API + Azure SQL（ADR-004）。
+- **暗号 API と .NET Framework 4.6.2 互換性**:
+  - Ed25519 / AES-256-GCM は .NET Framework 4.6.2 標準 API では未サポート。
+  - 実装方針: `libsodium`（libsodium-net）または `Bouncy Castle` を NuGet 導入。Windows CNG 呼出しも候補だが FIPS モード・後方互換に注意。
+  - 鍵ローテーション: 年次で公開鍵更新、旧鍵は移行期間中併用。
 - 署名: Ed25519 デジタル署名、公開鍵をアドイン側に埋込み。
 - ライセンスファイル: AES-256-GCM 暗号化、ローカル `%AppData%\<AppName>\license.dat` に保存。
 
@@ -439,6 +455,13 @@ Excel-DNA でリボン UI とカスタムタスクペインを実装する技術
 - Windows Forms より UI 表現力高い、Hi-DPI 対応自動。
 - MVVM パターンで保守性向上。
 - Fluent UI 風カスタムテーマ適用可（ModernWpfUI 等）。
+- **技術検証項目（Phase 1 初期スパイクで実施）**:
+  - Excel-DNA + .NET 8 + WPF + COM interop の組合せ動作確認
+  - `net462` と `net8.0-windows` の TFM 分岐による WPF 参照の違い
+  - ElementHost / WinForms コンテナ経由での WPF ホスト vs CustomTaskPane 直接統合
+  - Excel の DPI スケーリング（Per-Monitor DPI Aware）との整合性
+  - 複数ウィンドウ（複数ブック開いた状態）でのタスクペイン動作
+  - Excel クラッシュ時のプロセス分離・リカバリ
 
 ### Office.js 版で React + Fluent UI v9
 - Microsoft 公式推奨スタック。
@@ -507,7 +530,14 @@ RelaxTools.sln
 - 同一バイナリ配布で Free/Pro を切り替え（ライセンス認証結果で機能解放）。
 - 起動時に `LicenseService.GetTier()` を呼び、Pro 機能はライセンス検証通過後のみ表示・実行。
 - メリット: ビルド成果物が 1 種類、配布チャネル単純化。
-- デメリット: Pro 機能のコードが Free ユーザーの手元に渡るが、ADR-005 の難読化で対処。
+- **依存関係の設計**:
+  - `RelaxTools.Pro` は遅延ロード（`Assembly.LoadFrom` または MEF/プラグイン方式）で、Free 実行時にはロードしない。
+  - `RelaxTools.Cloud` のネットワーク呼出しはライセンス未成立時に完全抑止（起動時の疎通チェックも Pro/Enterprise のみ）。
+  - Pro 機能の UI（リボンボタン、タスクペイン項目）はライセンス未成立時に非表示または無効化。
+- **コピー対策の現実的評価**:
+  - ADR-005 の難読化は解析コストを上げるが、機能フラグ解除や API 呼出し改変のリスクは残る。
+  - **対策**: Pro 価値の中核をサーバー側に配置（静的チェックルール配布、監査ログ、AI 機能、クラウド TimeLeap）。ローカルに渡す Pro ロジックは最小化。
+  - ローカル完結の Pro 機能（高度な書式変換等）は難読化 + ライセンス検証の二重防御で許容。
 
 ### マルチターゲット
 - ADR-002 の決定に従い `.NET 8` と `.NET Framework 4.6.2` の両方をサポート。
