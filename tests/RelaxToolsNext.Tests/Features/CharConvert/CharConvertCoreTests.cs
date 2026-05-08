@@ -45,19 +45,65 @@ public class CharConvertCoreTests
         Assert.Equal(expected, CharConvertCore.ToLowerInvariant(input));
     }
 
-    [Fact]
-    public void ToHiragana_ThrowsNotImplementedException_PerQ003()
+    // ============== Hiragana / Katakana (Q-003 解決) ==============
+
+    [Theory]
+    [InlineData("カタカナ", "かたかな")]
+    [InlineData("アイウエオ", "あいうえお")]
+    [InlineData("ァィゥェォ", "ぁぃぅぇぉ")]      // 小書きカナ
+    [InlineData("ヴ", "ゔ")]                       // U+30F4 → U+3094
+    [InlineData("ヶ", "ゖ")]                       // 範囲端 U+30F6 → U+3096
+    [InlineData("ABC カタカナ 123", "ABC かたかな 123")]  // 混在: 英数はそのまま
+    [InlineData("", "")]
+    [InlineData("あいう", "あいう")]                // 既にひらがな → そのまま
+    public void ToHiragana_ConvertsKatakanaOnly(string input, string expected)
     {
-        var ex = Assert.Throws<NotImplementedException>(() => CharConvertCore.ToHiragana("カタカナ"));
-        Assert.Contains("Q-003", ex.Message);
+        Assert.Equal(expected, CharConvertCore.ToHiragana(input));
+    }
+
+    [Theory]
+    [InlineData("ひらがな", "ヒラガナ")]
+    [InlineData("あいうえお", "アイウエオ")]
+    [InlineData("ぁぃぅぇぉ", "ァィゥェォ")]
+    [InlineData("ゔ", "ヴ")]                       // U+3094 → U+30F4
+    [InlineData("ゖ", "ヶ")]                       // 範囲端 U+3096 → U+30F6
+    [InlineData("Hello ひらがな 99", "Hello ヒラガナ 99")]  // 混在
+    [InlineData("", "")]
+    [InlineData("カタカナ", "カタカナ")]            // 既にカタカナ → そのまま
+    public void ToKatakana_ConvertsHiraganaOnly(string input, string expected)
+    {
+        Assert.Equal(expected, CharConvertCore.ToKatakana(input));
     }
 
     [Fact]
-    public void ToKatakana_ThrowsNotImplementedException_PerQ003()
+    public void ToHiragana_HalfWidthKatakana_NotConverted()
     {
-        var ex = Assert.Throws<NotImplementedException>(() => CharConvertCore.ToKatakana("ひらがな"));
-        Assert.Contains("Q-003", ex.Message);
+        // 半角カナは Phase 0 では対象外 (Q-012 候補、Phase 1 検討)
+        Assert.Equal("ｱｲｳ", CharConvertCore.ToHiragana("ｱｲｳ"));
     }
+
+    [Fact]
+    public void ToHiragana_NullInput_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => CharConvertCore.ToHiragana(null!));
+    }
+
+    [Fact]
+    public void ToKatakana_NullInput_ThrowsArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => CharConvertCore.ToKatakana(null!));
+    }
+
+    [Fact]
+    public void HiraganaKatakana_RoundTrip_PreservesText()
+    {
+        const string original = "あいうえおゔゖ";
+        var katakana = CharConvertCore.ToKatakana(original);
+        var roundTripped = CharConvertCore.ToHiragana(katakana);
+        Assert.Equal(original, roundTripped);
+    }
+
+    // ============== 既存テスト (null / round-trip) ==============
 
     [Fact]
     public void ToHalfWidthAscii_NullInput_ThrowsArgumentNullException()

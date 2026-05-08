@@ -6,11 +6,13 @@
 
 | 項目 | 値 |
 |---|---|
-| 累計時間 | 約 7h / 80h（8.75%） |
-| 完成機能 (Core) | 3 / 7（CharConvert・ParagraphNumber・LicenseService Core 実装済 + 38 テスト緑） |
-| 完成機能 (Excel COM 含む E2E) | 1 / 7（A1Save が Excel 適用まで実装、未実機検証） |
-| スケルトン配置 | 7 / 7（全機能のクラス骨組み配置済、リボン UI に 9 ボタン配置） |
-| ペース判定 | 順調（前倒し気味） |
+| 累計時間 | 約 9h / 80h（11.25%） |
+| 完成機能 (Core) | 3 / 7（CharConvert 6 モード完成・ParagraphNumber・LicenseService 実装済 + **56 テスト緑**） |
+| 完成機能 (Excel COM 含む E2E) | 2 / 7（A1Save / CharConvert 6 モード = 数式セル除外含めて Excel 適用完了、実機検証残） |
+| スケルトン配置 | 7 / 7（全機能のクラス骨組み配置済、リボン UI に **11 ボタン**配置） |
+| 解決済 Q | Q-003 (Hiragana/Katakana 自前実装で解決) |
+| 新規 Q | Q-010 (Undo)、Q-011 (Dropdown)、Q-012 (半角カナ) — すべて Phase 1 deferred |
+| ペース判定 | 前倒し（M0+M1 を 9h で達成、計画値 20h 比 11h 前倒し） |
 
 ---
 
@@ -86,6 +88,72 @@ dotnet test RelaxTools.sln -c Debug --nologo
 - F-MVP-06 段落番号: Excel 適用部の Command 実装 (選択列のセルから階層を読み取り、Core に渡し、結果を書き戻す)
 - A1Save と CharConvert の Excel 実機ロード確認 (`RelaxToolsNext-AddIn64-packed.xll`)
 - ExcelDna.AddIn のバージョン固定要否を決定 (Q-001)
+
+---
+
+## 2026-05-08 (Day 3 / Session 4 完成) — 約 2h
+
+### 今日の目標
+Session 4「F-MVP-03 文字種変換」の残作業を完成させる。具体的には Hiragana ⇔ Katakana 実装 (Q-003 解決)、数式セル除外、リボン拡張、テスト追加。
+
+### やったこと
+
+#### CharConvertCore に Hiragana/Katakana 実装 (Q-003 解決)
+- Unicode 範囲 U+3041〜U+3096 (ひらがな) と U+30A1〜U+30F6 (カタカナ) を 0x60 シフトで相互変換
+- `Microsoft.VisualBasic.Strings.StrConv` 不採用（依存追加回避、自前実装で十分）
+- 範囲外文字（英数 / 記号 / 半角カナ）はそのまま素通り
+- 既にひらがな（カタカナ）の文字列は変更なし
+
+#### CharConvertMode に 2 値追加・Command 強化
+- `enum CharConvertMode` に `ToHiragana` / `ToKatakana` を追加（既存 4 値 → 6 値）
+- `CharConvertCommand.Execute(mode)` の switch に 2 ケース追加
+- **数式セル除外を実装**: `cell.HasFormula is bool hf && hf` で数式セルをスキップ（プロンプト集 §4 F-MVP-03 仕様遵守）
+- アンドゥポイント設定は Q-010 として Phase 1 へ deferring（コードコメントで明記）
+
+#### Ribbon に 2 ボタン追加
+- `Ribbon.xml`: 文字列処理グループに `btnToHiragana` (カナ→ひら) / `btnToKatakana` (ひら→カナ) を追加（計 6 ボタン）
+- `MyRibbon.cs`: `OnCharToHiragana` / `OnCharToKatakana` ハンドラを追加（SafeRun 経由）
+- ドロップダウン化は Q-011 として Phase 1 へ deferring
+
+#### xUnit テスト追加 (38 → 56 ケース)
+- `ToHiragana_ConvertsKatakanaOnly` Theory 8 ケース（範囲端 U+30F4 / U+30F6 と空文字含む）
+- `ToKatakana_ConvertsHiraganaOnly` Theory 8 ケース（同上、対称）
+- `ToHiragana_HalfWidthKatakana_NotConverted` (半角カナはそのまま、Q-012 のため)
+- `ToHiragana_NullInput_ThrowsArgumentNullException`
+- `ToKatakana_NullInput_ThrowsArgumentNullException`
+- `HiraganaKatakana_RoundTrip_PreservesText` (相互変換でラウンドトリップ確認)
+
+#### questions.md 更新
+- Q-003 → 解決済セクションへ移動（解決日付・実装場所・テスト数を記載）
+- Q-010 追加: F-MVP-03 アンドゥサポート → Phase 1 開始時に判定
+- Q-011 追加: F-MVP-03 リボンドロップダウン化 → Phase 1 着手時
+- Q-012 追加: 半角カナ (U+FF66〜U+FF9D) 対応 → Phase 1 開始時
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ 成功! - 失敗: 0 / 合格: 56 / スキップ: 0 / 合計: 56 (600 ms)
+```
+
+### 静的レビュー (自己)
+- ✅ Command/Core 分離維持 — Hiragana/Katakana は Core 純粋関数、Command は Excel COM ラップに留めた
+- ✅ Q-003 解決を questions.md と progress.md の両方に明記
+- ✅ Phase 0 で過剰実装になりがちな項目（Undo / Dropdown / 半角カナ）はすべて Q として明示的に Phase 1 へ deferring
+- ✅ オリジナル参照ルール遵守 — `../RelaxTools-Addin/Source/src/Modules/basMacro.bas` の StrConv 系は **読まずに** 自前実装（コピー疑義回避）
+- ⚠️ Minor: `cell.HasFormula is bool hf && hf` の defensive コードは複合 Range で必要だが、単一セル繰り返しでは過剰の可能性（Phase 1 で簡素化検討）
+
+### 詰まった点 / 学び
+- Session 4 ブランチの起点を `develop` にしたら skeleton 等が消失 → `feat/phase0-mvp-tasks` (未マージの先行 PR) から派生し直し（**PR スタッキング**を採用）
+- ひらがな・カタカナの Unicode 範囲は 0x60 オフセットでぴったり対応（U+3041〜U+3096 ↔ U+30A1〜U+30F6）。例外は半角カナ U+FF66〜U+FF9D で別系統 (Q-012)
+- `cell.HasFormula` の戻り値は `dynamic` (COM Interop) でパターンマッチング `is bool hf` が安全
+
+### 次回の課題 (Day 4+ / Session 5)
+- Q-009 (F-MVP-04 Free/Pro 配置) の決定 → Free MVP として実装する仮置きを継続
+- F-MVP-04 十字カーソル の Command 本実装 (条件付き書式追加 / 削除 / トグル状態管理 Q-005)
+- A1Save / CharConvert 6 モードの Excel 実機検証 (Session 8 統合テストへ繰越でも可)
 
 
 ### 今日の目標

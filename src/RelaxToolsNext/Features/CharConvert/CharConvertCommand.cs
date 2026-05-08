@@ -21,6 +21,8 @@ public sealed class CharConvertCommand
             CharConvertMode.ToFullWidthAscii => CharConvertCore.ToFullWidthAscii,
             CharConvertMode.ToUpper => CharConvertCore.ToUpperInvariant,
             CharConvertMode.ToLower => CharConvertCore.ToLowerInvariant,
+            CharConvertMode.ToHiragana => CharConvertCore.ToHiragana,
+            CharConvertMode.ToKatakana => CharConvertCore.ToKatakana,
             _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "未対応の変換モードです。"),
         };
 
@@ -30,6 +32,11 @@ public sealed class CharConvertCommand
             app.ScreenUpdating = false;
             foreach (Excel.Range cell in selection.Cells)
             {
+                // 数式セルは値変換対象外（プロンプト集 §4 F-MVP-03 仕様）
+                // HasFormula は単一セルでは bool を返す（複合 Range では null/混在の場合がある）
+                if (cell.HasFormula is bool hasFormula && hasFormula)
+                    continue;
+
                 if (cell.Value2 is string s)
                 {
                     cell.Value2 = convert(s);
@@ -40,5 +47,9 @@ public sealed class CharConvertCommand
         {
             app.ScreenUpdating = screen;
         }
+
+        // NOTE: アンドゥポイント未設定 (Q-010 で Phase 1 へ deferred)。
+        // VBA / Excel-DNA でマクロ変更は標準のアンドゥスタックに乗らないため、
+        // OnUndo 登録 + 元値の保存・復元が必要 (Phase 1 で実装検討)。
     }
 }

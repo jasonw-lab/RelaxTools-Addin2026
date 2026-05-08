@@ -105,22 +105,25 @@
 
 ---
 
-## Session 4: F-MVP-03 文字種変換（Day 8-?）
+## Session 4: F-MVP-03 文字種変換（Day 8-? / Day 3 完成）
 
 **入力プロンプト**: 集 §4 + 穴埋め例 F-MVP-03
 
 | Task | 状態 | 備考 |
 |---|---|---|
 | `CharConvertCore.cs`：半角/全角 ASCII / 大小文字 | `[x]` | 純粋関数、Unicode 範囲計算 |
-| `CharConvertCore.cs`：ひらがな ⇔ カタカナ | `[ ]` | Q-003 通り `NotImplementedException`、Day 8 で実装 |
-| `CharConvertCommand.cs`（モード分岐 4 種） | `[x]` | `CharConvertMode` enum で分岐 |
-| アンドゥポイント設定（操作前） | `[ ]` | プロンプト集 §4 F-MVP-03 仕様の「アンドゥ可能」要件、Day 8 で追加 |
-| 数式セルは値変換対象外（数式保持） | `[~]` | 現状は `cell.Value2 is string` でチェック、検証要 |
-| リボンドロップダウン化 | `[ ]` | 現状は 4 ボタン分割、Phase 1 でドロップダウン化検討 (Q 追記候補) |
-| xUnit テスト | `[x]` | 16 ケース緑 (ASCII Theory + 大小 + null + Q-003 stub) |
-| Excel 実機検証 | `[ ]` | **未実施** |
+| `CharConvertCore.cs`：ひらがな ⇔ カタカナ | `[x]` | **Day 3 で実装** (Q-003 解決) — U+3041〜U+3096 ⇔ U+30A1〜U+30F6 を 0x60 シフト |
+| `CharConvertCommand.cs`（モード分岐 6 種） | `[x]` | `CharConvertMode` enum 6 値 (Half/Full/Upper/Lower/Hiragana/Katakana) |
+| アンドゥポイント設定（操作前） | `[~]` | **Q-010 で Phase 1 へ deferred**（Excel-DNA / VBA マクロは Excel 標準 Undo に乗らないため `OnUndo` 自前登録が必要） |
+| 数式セルは値変換対象外（数式保持） | `[x]` | **Day 3 で `cell.HasFormula is bool hf && hf` チェック追加** |
+| リボンドロップダウン化 | `[~]` | **Q-011 で Phase 1 へ deferred**（現状は 6 ボタン並列で機能、Phase 1 で `<dropDown>` に再構成） |
+| 半角カナ (U+FF66〜U+FF9D) 対応 | `[~]` | **Q-012 で Phase 1 へ deferred**、テストで「半角カナはそのまま」明記 |
+| xUnit テスト | `[x]` | **Day 3 時点で 56 ケース緑** (ASCII 16 + 大小 6 + null/RT 3 + Hiragana/Katakana 21 + その他 10) |
+| Excel 実機検証 | `[ ]` | **未実施** — Session 8 統合テストへ繰越 |
 
-**DoD**: 選択範囲の文字列が指定モードで変換され、数式は壊れない。アンドゥ可能。
+**DoD**: 選択範囲の文字列が指定 6 モードで変換され、数式セルは壊れない。アンドゥとドロップダウンは Phase 1 へ。
+
+**完了状況**: ✅ Code 完了 (実機検証以外)。56/56 テスト緑、0 警告 0 エラー。
 
 ---
 

@@ -26,10 +26,12 @@
         </group>
 
         <group id="grpString" label="文字列処理">
-          <button id="btnHalfWidth" label="半角化" onAction="OnCharToHalfWidth"/>
-          <button id="btnFullWidth" label="全角化" onAction="OnCharToFullWidth"/>
+          <button id="btnHalfWidth" label="半角化" onAction="OnCharToHalfWidth" screentip="ASCII 全角を半角に (全角スペース→半角スペース)"/>
+          <button id="btnFullWidth" label="全角化" onAction="OnCharToFullWidth" screentip="ASCII 半角を全角に (半角スペース→全角スペース)"/>
           <button id="btnUpper" label="大文字化" onAction="OnCharToUpper"/>
           <button id="btnLower" label="小文字化" onAction="OnCharToLower"/>
+          <button id="btnToHiragana" label="カナ→ひら" onAction="OnCharToHiragana" screentip="カタカナをひらがなに変換"/>
+          <button id="btnToKatakana" label="ひら→カナ" onAction="OnCharToKatakana" screentip="ひらがなをカタカナに変換"/>
         </group>
 
         <group id="grpFormat" label="データ整形">

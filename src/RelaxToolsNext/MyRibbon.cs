@@ -23,7 +23,7 @@ public class MyRibbon : ExcelRibbon
     public void OnA1Save(IRibbonControl control)
         => SafeRun(() => new A1SaveCommand().Execute());
 
-    // F-MVP-03 (4 variants)
+    // F-MVP-03 (6 variants)
     public void OnCharToHalfWidth(IRibbonControl control)
         => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToHalfWidthAscii));
 
@@ -35,6 +35,12 @@ public class MyRibbon : ExcelRibbon
 
     public void OnCharToLower(IRibbonControl control)
         => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToLower));
+
+    public void OnCharToHiragana(IRibbonControl control)
+        => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToHiragana));
+
+    public void OnCharToKatakana(IRibbonControl control)
+        => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToKatakana));
 
     // F-MVP-04
     public void OnCrossCursorToggle(IRibbonControl control)

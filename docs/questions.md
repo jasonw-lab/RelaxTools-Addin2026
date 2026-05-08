@@ -28,13 +28,6 @@
 - 撤回コスト: 中（csproj 修正 + マルチターゲット起因のビルドエラー対応）
 - 期限: Phase 1 開始時
 
-### Q-003: Hiragana ⇔ Katakana 変換の実装方法
-
-- 状況: Phase 0 MVP の F-MVP-03 文字種変換に含まれるが、半角/全角と違い Unicode 範囲のシフト計算が必要。`Microsoft.VisualBasic.Strings.StrConv` を使うか、自前実装か
-- 仮置きの選択肢: **Phase 0 ではスケルトン（NotImplementedException）**として、xUnit テストで「未実装である」ことを明記。半角/全角と大小文字のみ実装
-- 撤回コスト: 低（後で機能追加するだけ）
-- 期限: F-MVP-03 完成判定時
-
 ### Q-004: 認め印（F-MVP-05）の図形サイズ・色のカスタマイズ範囲
 
 - 状況: オリジナル RelaxTools は色・サイズ・テキスト方向を細かくカスタマイズ可能。Phase 0 でどこまで対応するか
@@ -77,8 +70,34 @@
 - 撤回コスト: 中（実装後に Pro 化する場合は機能フラグ追加が必要）
 - 期限: F-MVP-04 着手前（Session 5 開始時）
 
+### Q-010: F-MVP-03 文字種変換のアンドゥサポート
+
+- 状況: プロンプト集 §4 F-MVP-03 仕様の「アンドゥ可能（操作前にアンドゥポイント設定）」を Phase 0 で実装するか。Excel-DNA 経由のマクロ変更は Excel 標準のアンドゥスタックに乗らないため、`Application.OnUndo` 登録 + 元値の保存・復元の自前実装が必要
+- 仮置きの選択肢: **Phase 0 では実装しない**。`CharConvertCommand` 末尾コメントで未実装を明記。Phase 1 で `IUndoableCommand` インタフェース + 元値スナップショット機構として F-MVP-04 (十字カーソル復元) と統合的に実装する
+- 撤回コスト: 低（後付けで `OnUndo` 登録を追加するだけ）
+- 期限: Phase 1 開始時
+
+### Q-011: F-MVP-03 リボン UI のドロップダウン化
+
+- 状況: プロンプト集 §4 F-MVP-03 仕様は「リボンドロップダウンから変換種別を選択」。本実装は 6 ボタン分割（半角/全角/大小/カナ/ひら）で「文字列処理」グループに 6 ボタン並列。グループが膨らむ
+- 仮置きの選択肢: **Phase 0 は 6 ボタン並列**。Phase 1 で Ribbon `<dropDown>` + `<item>` に再構成し、関連の他機能（トリム/改行除去 等、機能比較表 F2-21）と同居させる
+- 撤回コスト: 低（XML と onAction 名変更のみ）
+- 期限: Phase 1 着手時
+
+### Q-012: F-MVP-03 半角カナ (U+FF66 〜 U+FF9D) 対応
+
+- 状況: ToHiragana / ToKatakana は全角カタカナ (U+30A1 〜 U+30F6) のみ対象。半角カナ (`ｱ` 等) はそのまま素通り。実装は `Strings.StrConv` 同等のテーブル変換が必要
+- 仮置きの選択肢: **Phase 0 では半角カナを対象外**。テストで「半角カナは変換されない」ことを明記。Phase 1 で `ToWideKatakana` (半角→全角) を別関数として追加
+- 撤回コスト: 低（関数追加のみ）
+- 期限: Phase 1 開始時
+
 ---
 
 ## 解決済み
 
-（解決した質問はここに移動。Phase 0 終盤に整理）
+### Q-003: Hiragana ⇔ Katakana 変換の実装方法 (2026-05-08 Day 3 / Session 4 で解決)
+
+- 解決方針: **自前実装**（Unicode 範囲シフト、U+3041〜U+3096 ⇔ U+30A1〜U+30F6 を 0x60 シフト）。`Microsoft.VisualBasic.Strings.StrConv` は依存追加が不要なため不採用
+- 実装場所: `src/RelaxToolsNext/Features/CharConvert/CharConvertCore.cs` の `ToHiragana` / `ToKatakana`
+- テスト: `tests/RelaxToolsNext.Tests/Features/CharConvert/CharConvertCoreTests.cs` に Theory 16 + Fact 5 を追加
+- 残: 半角カナ対応は Q-012 として分離
