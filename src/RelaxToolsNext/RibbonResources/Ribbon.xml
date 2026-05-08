@@ -1,12 +1,51 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
-<customUI xmlns='http://schemas.microsoft.com/office/2009/07/customui' loadImage='LoadImage'>
-	<ribbon>
-		<tabs>
-			<tab id='tab1' label='RelaxToolsNext'>
-				<group id='group1' label='My Group'>
-					<button id='button1' label='My Button' onAction='OnButtonPressed' image='Image1'/>
-				</group>
-			</tab>
-		</tabs>
-	</ribbon>
+<?xml version="1.0" encoding="utf-8" ?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" loadImage="LoadImage">
+  <ribbon>
+    <tabs>
+      <tab id="tabRelaxTools" label="RelaxToolsNext">
+
+        <group id="grpCell" label="セル操作">
+          <button id="btnA1Save"
+                  label="全シートA1保存"
+                  size="large"
+                  onAction="OnA1Save"
+                  image="Image1"
+                  screentip="全シートのカーソルをA1にし、最初のシートをアクティブにして保存"/>
+          <button id="btnCrossCursor"
+                  label="十字カーソル"
+                  size="large"
+                  onAction="OnCrossCursorToggle"
+                  image="Image1"
+                  screentip="選択セルの行と列をハイライト (トグル)"/>
+          <button id="btnHanko"
+                  label="認め印"
+                  size="large"
+                  onAction="OnHankoCreate"
+                  image="Image1"
+                  screentip="認め印・職印の電子押印を選択セルに挿入"/>
+        </group>
+
+        <group id="grpString" label="文字列処理">
+          <button id="btnHalfWidth" label="半角化" onAction="OnCharToHalfWidth"/>
+          <button id="btnFullWidth" label="全角化" onAction="OnCharToFullWidth"/>
+          <button id="btnUpper" label="大文字化" onAction="OnCharToUpper"/>
+          <button id="btnLower" label="小文字化" onAction="OnCharToLower"/>
+        </group>
+
+        <group id="grpFormat" label="データ整形">
+          <button id="btnParaNumber"
+                  label="段落番号"
+                  size="large"
+                  onAction="OnParagraphNumber"
+                  image="Image1"
+                  screentip="選択範囲に 1, 1.1, 1.1.1 形式の章番号を自動付与"/>
+        </group>
+
+        <group id="grpSettings" label="設定">
+          <button id="btnLicense" label="ライセンス情報" onAction="OnShowLicenseInfo"/>
+        </group>
+
+      </tab>
+    </tabs>
+  </ribbon>
 </customUI>

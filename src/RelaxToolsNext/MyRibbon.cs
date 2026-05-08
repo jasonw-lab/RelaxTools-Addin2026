@@ -1,24 +1,78 @@
-﻿using System.Runtime.InteropServices;
+using System;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
 using ExcelDna.Integration.CustomUI;
+using RelaxToolsNext.Features.A1Save;
+using RelaxToolsNext.Features.CharConvert;
+using RelaxToolsNext.Features.CrossCursor;
+using RelaxToolsNext.Features.Hanko;
+using RelaxToolsNext.Features.ParagraphNumber;
+using RelaxToolsNext.License;
 
 namespace RelaxToolsNext;
 
 [ComVisible(true)]
 public class MyRibbon : ExcelRibbon
 {
-    public override string GetCustomUI(string RibbonID)
-    {
-        return RibbonResources.Ribbon;
-    }
+    public override string GetCustomUI(string RibbonID) => RibbonResources.Ribbon;
 
     public override object? LoadImage(string imageId)
-    {
-        // This will return the image resource with the name specified in the image='xxxx' tag
-        return RibbonResources.ResourceManager.GetObject(imageId);
-    }
+        => RibbonResources.ResourceManager.GetObject(imageId);
 
-    public void OnButtonPressed(IRibbonControl control)
+    // F-MVP-02
+    public void OnA1Save(IRibbonControl control)
+        => SafeRun(() => new A1SaveCommand().Execute());
+
+    // F-MVP-03 (4 variants)
+    public void OnCharToHalfWidth(IRibbonControl control)
+        => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToHalfWidthAscii));
+
+    public void OnCharToFullWidth(IRibbonControl control)
+        => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToFullWidthAscii));
+
+    public void OnCharToUpper(IRibbonControl control)
+        => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToUpper));
+
+    public void OnCharToLower(IRibbonControl control)
+        => SafeRun(() => new CharConvertCommand().Execute(CharConvertMode.ToLower));
+
+    // F-MVP-04
+    public void OnCrossCursorToggle(IRibbonControl control)
+        => SafeRun(() => new CrossCursorCommand().Toggle());
+
+    // F-MVP-05
+    public void OnHankoCreate(IRibbonControl control)
+        => SafeRun(() => new HankoCommand().Execute());
+
+    // F-MVP-06
+    public void OnParagraphNumber(IRibbonControl control)
+        => SafeRun(() => new ParagraphNumberCommand().Execute());
+
+    // F-MVP-07
+    public void OnShowLicenseInfo(IRibbonControl control)
+        => SafeRun(() => new LicenseService().ShowInfo());
+
+    private static void SafeRun(Action action)
     {
-        System.Windows.Forms.MessageBox.Show("Hello!");
+        try
+        {
+            action();
+        }
+        catch (NotImplementedException ex)
+        {
+            MessageBox.Show(
+                $"未実装機能です。\n\n{ex.Message}",
+                "RelaxToolsNext (Phase 0)",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"エラーが発生しました。\n\n{ex.GetType().Name}: {ex.Message}",
+                "RelaxToolsNext",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
     }
 }

@@ -129,4 +129,6 @@ p-*.md
 docs/biz/
 .agents
 /skills-lock.json
-.claude
+.claude/*
+!.claude/agents/
+!.claude/agents/**
