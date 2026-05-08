@@ -6,13 +6,13 @@
 
 | 項目 | 値 |
 |---|---|
-| 累計時間 | 約 11h / 80h（13.75%） |
-| 完成機能 (Core) | 4 / 7（CharConvert / ParagraphNumber / LicenseService / **CrossCursor** Core 完成 + **72 テスト緑**） |
-| 完成機能 (Excel COM 含む E2E) | 3 / 7（A1Save / CharConvert 6 モード / **CrossCursor** = Excel 適用完了、実機検証残） |
-| スケルトン配置 | 7 / 7（リボン UI 11 ボタン、Skeleton 残 = Hanko / ParagraphNumber Command） |
-| 解決済 Q | Q-003 / Q-005 / Q-009 |
+| 累計時間 | 約 12h / 80h（15.0%） |
+| 完成機能 (Core) | 5 / 7（CharConvert / ParagraphNumber / LicenseService / CrossCursor / **Hanko** Core 完成 + **86 テスト緑**） |
+| 完成機能 (Excel COM 含む E2E) | 4 / 7（A1Save / CharConvert 6 モード / CrossCursor / **Hanko** = Excel 適用完了、実機検証残） |
+| スケルトン配置 | 7 / 7（リボン UI 11 ボタン、Skeleton 残 = ParagraphNumber Command） |
+| 解決済 Q | Q-003 / Q-004 / Q-005 / Q-009 |
 | 新規 Q | Q-010 / Q-011 / Q-012 — すべて Phase 1 deferred |
-| ペース判定 | 前倒し（M0+M1+Session 4+5 を 11h で達成、計画値 41h 比 30h 前倒し） |
+| ペース判定 | 前倒し（M0+M1+Session 4+5+6 を 12h で達成、計画値 57h 比 45h 前倒し） |
 
 ---
 
@@ -281,6 +281,72 @@ dotnet test RelaxTools.sln -c Debug --nologo
   - `Excel.Shapes.AddShape(msoShapeOval)` + テキストフレーム
   - 楕円シェイプの色 / サイズ / 位置設定
 - Phase 1 着手前に Q-T02 (`IExcelApplicationProvider`) の方針確定
+
+---
+
+## 2026-05-08 (Day 5 / Session 6 完成) — 約 1h
+
+### 今日の目標
+Session 5 を develop に merge してから、Session 6「F-MVP-05 認め印」を Q-004 仮置き解決方針（赤・直径 1cm・縦書き・最大 4 文字固定）で実装する。
+
+### やったこと
+
+#### Session 5 を develop に merge
+- `--no-ff` で Session 5 (`a6193db`) を develop に統合 → merge commit `99cb930`
+- develop 上で build 0 警告 / test 72 件全緑を確認
+- `feat/session5-cross-cursor` をローカル + リモートから削除
+
+#### F-MVP-05 認め印 実装 (Q-004 解決)
+
+新設 / 置換ファイル:
+- `src/RelaxToolsNext/Features/Hanko/HankoCore.cs` (新):
+  - 定数: `MaxNameLength = 4` / `OneCentimeterInPoints ≒ 28.346f` / `RedColorOle = 0x000000FF`
+  - `ValidateName(string?)`: trim、空 / 文字数超過 / null をそれぞれ例外でブロック
+- `src/RelaxToolsNext/Features/Hanko/HankoCommand.cs` (置換):
+  - NotImplementedException スケルトン → 実 Excel COM 統合
+  - `Application.InputBox(Type:=2)` で名前を取得（キャンセル時は bool false → return）
+  - 選択セルの左上を起点に `Shapes.AddShape(msoShapeOval, …)` で 1cm 楕円を挿入
+  - 塗りなし + 赤枠 (`Fill.Visible = msoFalse` / `Line.ForeColor.RGB = RedColorOle` / `Line.Weight = 1.5f`)
+  - `TextFrame2.Orientation = msoTextOrientationVerticalFarEast` で縦書き、フォント 9pt 赤色
+
+#### テスト (72 → 86, +14)
+- `tests/RelaxToolsNext.Tests/Features/Hanko/HankoCoreTests.cs` (新, 15 件):
+  - Theory `ValidateName_AcceptsValidInputs`: 1〜4 文字、ASCII、前後空白 trim の 5 ケース
+  - Theory `ValidateName_RejectsTooLongInputs`: 5 文字以上 ASCII / 日本語 / 混在の 3 ケース
+  - Theory `ValidateName_RejectsEmptyOrWhitespace`: 空 / スペースのみ / タブ改行のみ の 3 ケース
+  - Fact `ValidateName_NullInput_ThrowsArgumentNullException`
+  - 定数検証 3 ケース (`OneCentimeterInPoints` / `RedColorOle` / `MaxNameLength`)
+- `tests/RelaxToolsNext.Tests/Features/Hanko/HankoCommandTests.cs` (削除): NotImpl 契約は無効化、Command は L1 不可（Phase 1 L2 で）
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ 成功! - 失敗: 0 / 合格: 86 / スキップ: 0 / 合計: 86 (563 ms)
+```
+
+差分: +15 (HankoCore) - 1 (Skeleton Command) = **+14 件 / 72 → 86**
+
+### 静的レビュー (自己)
+- ✅ Command/Core 分離維持 — Core (定数 + ValidateName) は Excel 非依存、Command は Excel COM glue のみ
+- ✅ Office namespace 統合 — `Office = Microsoft.Office.Core` を using で `MsoAutoShapeType` / `MsoTriState` / `MsoTextOrientation` を扱う
+- ✅ TextFrame2 採用 — Orientation 等の縦書き設定が新 API で扱いやすい（旧 TextFrame は廃止予定でない）
+- ⚠️ Note: 名前バリデーションは Core 側、入力 UI は Command 側 (InputBox)。Phase 1 で WPF ダイアログに置換する際は、Core 側の `ValidateName` がそのまま使える設計
+
+### 詰まった点 / 学び
+- `Application.InputBox` は型付き return: `Type:=2` で文字列、キャンセル時は `bool false` を返す → C# では `is bool` 判定でキャンセル検出
+- `1 cm = 72/2.54 ≒ 28.346 pt` の換算定数は `HankoCore.OneCentimeterInPoints` として持つ
+- OLE color は BGR 順だが、赤は `0x000000FF` (B=00 G=00 R=FF) で 0xFF と等価
+- `Shape.Fill.Visible = msoFalse` で塗りつぶしを無効化（透明な楕円）
+
+### 次回の課題 (Day 6 / Session 7)
+- F-MVP-06 段落番号 Excel 適用部 (Command) 実装
+  - Core (`ParagraphNumberCore.Generate`) は Day 2 完了済 + テスト緑
+  - Command 側で選択範囲のセルから階層レベルを抽出 → Core 呼出 → 結果書き戻し
+  - 階層レベルの抽出方法は仕様確認要（インデント数？ 列指定？）→ Q-013 候補
+- F-MVP-07 ライセンス基盤の Phase 1 拡張ポイント整理（Roslyn Analyzer 連携）
 
 
 ### 今日の目標
