@@ -160,3 +160,14 @@
   - 色 / サイズ / フォントは固定 → Phase 1 で `OptionsDialog` + ユーザー設定 JSON 経由のカスタマイズ
   - データ印（楕円 + 日付）は別 Command で Phase 1 追加予定
   - 名前のユーザー設定保存は Phase 1（毎回 InputBox 入力が必要）
+
+### Q-013: F-MVP-06 段落番号の階層 level 抽出方法 (2026-05-08 Day 6 / Session 7 で即解決)
+
+- 状況: ParagraphNumberCore.Generate は各行の階層レベル (1〜N) を引数に取るが、Excel 適用時に「どのセル属性から level を読むか」が未定だった。候補は (a) `Range.IndentLevel` ベース、(b) リボンドロップダウンで level 指定、(c) 隣接列に level を入力させる
+- 解決方針: **(a) `Range.IndentLevel + 1` を level として使う** — Excel ネイティブのインデント機能と直感的に対応、UI 追加が不要、複数 level 行を 1 回の操作で扱える
+- 実装場所: `src/RelaxToolsNext/Features/ParagraphNumber/ParagraphNumberCommand.cs`
+- 副産物 (Q-010 部分対応): 既存セル先頭の番号パターン (`^\d+(\.\d+)*\s*`) を `ParagraphNumberCore.StripExistingNumber` で除去してから再付与する idempotent ロジックを Core に追加。アンドゥ非対応でも再実行で破綻しない
+- テスト: ParagraphNumberCoreTests に Theory 15 + Fact 5 を追加 (累計 9 → 29 件緑)
+- 制限事項 (Phase 1 へ deferred):
+  - リボンドロップダウンで「最大 level」を制限する UI は Q-011 と統合検討
+  - インデント機能を使わない既存ブックでは全行 level 1 (フラット番号) になる — ユーザーがインデントを設定する前提
