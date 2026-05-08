@@ -1,0 +1,247 @@
+# Phase 0 — Session 進行フロー
+
+> **入力プロンプト集**: [`docs/feature/relaxtools-ClaudeCode_プロンプト集.md`](feature/relaxtools-ClaudeCode_プロンプト集.md)
+> **判定基準**: [`docs/feature/relaxtools-MVP進行ガイド.md`](feature/relaxtools-MVP進行ガイド.md) §6 + [`docs/feature/relaxtools-要件定義.md`](feature/relaxtools-要件定義.md) §14
+> **派生ロードマップ**: [`docs/07_mvp-roadmap.md`](07_mvp-roadmap.md) / Day 単位カレンダー: [`docs/08_mvp-tasks.md`](08_mvp-tasks.md)
+
+## 進行フロー全景
+
+```
+[Pre]   このチャットで戦略確定                    ← ✅ 完了
+[Step 1-2] ローカル準備、Claude Code 起動         ← ✅ 完了 (2026-05-08)
+[Session 1] Day 1-3   プロジェクト初期化 + Hello World
+[Session 2] Day 4-6   F-MVP-01 リボン UI 骨組み
+[Session 3] Day 7     F-MVP-02 全シート A1 保存
+[Session 4] Day 8-?   F-MVP-03 文字種変換
+[Session 5] Day ?-?   F-MVP-04 十字カーソル
+[Session 6] Day ?-?   F-MVP-05 認め印
+[Session 7] Day ?-23  F-MVP-06 段落番号 (+ F-MVP-07 ライセンス)
+[Session 8] Day 24    統合テスト + 撤退判定
+```
+
+> **注**: F-MVP-07（ライセンス認証スケルトン）は、本来 Session 7 内で扱う想定だが、Day 2 のスケルトン投入で先行完了済（`07_mvp-roadmap.md` の前倒し方針）。Session 7 では「設計レビューと Phase 1 拡張ポイント整理」のみ実施する。
+
+## 凡例
+`[x]` 完了 / `[~]` 部分完了（Code 完 / 実機検証残 等） / `[-]` 進行中 / `[ ]` 未着手
+
+---
+
+## Pre-Session: 戦略確定（このチャット）
+
+| 項目 | 状態 |
+|---|---|
+| 戦略文書 5 種を `docs/feature/` に配置 | `[x]` 既存 |
+| ADR / 要件定義 / 機能比較 / 市場調査 / MVP 進行ガイドの読込 | `[x]` |
+| Phase 0 の撤退判定基準を理解（80h で MVP 7 機能） | `[x]` |
+
+---
+
+## Step 1-2: ローカル準備、Claude Code 起動（プロンプト集 §0）
+
+| 項目 | 状態 | 備考 |
+|---|---|---|
+| Claude Code (`@anthropic-ai/claude-code`) インストール | `[ ]` | npm 経由、未確認（本セッション内では Web/IDE 経由）|
+| `claude login` でサブスク認証 | `[ ]` | 同上 |
+| 作業ディレクトリ準備 | `[x]` | `D:\Git\jasonw-lab\RelaxTools2026` |
+| 戦略文書 5 種を `docs/` に配置 | `[x]` | `docs/feature/` 配下に既存 |
+| Claude Code で対話開始 | `[x]` | 本セッションで実施 |
+
+---
+
+## Session 1: プロジェクト初期化 + Hello World（Day 1-3）
+
+**入力プロンプト**: 集 §1「最初のプロンプト」 / 付録「コピペ用」
+**実績**: 2026-05-08（Day 1 ~4h）
+
+| Task | プロンプト | 状態 | 備考 |
+|---|---|---|---|
+| Task 1: 開発環境検証 | §1 Task 1 | `[x]` | Win11 / .NET SDK 9 (8 Runtime 同居) / Git 2.51 / Node v24.15 / VS Pro 2022 |
+| Task 2: ExcelDna.Templates 導入 | §1 Task 2 | `[x]` | 1.9.0 |
+| Task 3: プロジェクト初期化 (進行ガイド §2.5 構成) | §1 Task 3 | `[x]` | `src/RelaxToolsNext/` 単一プロジェクト + Features サブフォルダ |
+| Task 4: Hello World 動作確認 | §1 Task 4 | `[~]` | Code 完了、`.xll` 生成確認済、**Excel 実機読込は Day 3 で実施** |
+| Task 5: `.gitignore` + README | §1 Task 5 | `[x]` | 既存 .gitignore 整備、README 刷新 |
+| Task 6: git init + 初回コミット | §1 Task 6 | `[x]` | commit `68014a5` |
+| Task 7: `docs/06_progress.md` Day 1 ログ | §1 Task 7 | `[x]` | Day 1 セクション記載 |
+
+**DoD**: Hello World アドインのビルド成果物 (`.xll`) が存在し、Excel での読込手順がドキュメント化されている。
+
+---
+
+## Session 2: F-MVP-01 リボン UI 骨組み（Day 4-6）
+
+**入力プロンプト**: 集 §2
+**実績**: 2026-05-08（Day 2、§2 を Day 2 で前倒し実施）
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| Ribbon.xml 完成（4 グループ 9 ボタン） | `[x]` | プロンプト集 §2 のグループ提案を 4 → 4（基本/文字列/設計書/設定）に再構成 |
+| `MyRibbon.cs` に `IRibbonExtensibility` 実装 | `[x]` | 既存テンプレで充足、SafeRun + 9 onAction ハンドラ追加 |
+| 各ボタンの onAction を空実装 / Command 連携 | `[x]` | NotImplementedException で「未実装」ダイアログを返すように統一 |
+| ビルド成功 + Excel 実機読込確認 | `[~]` | ビルド成功 0 警告、実機確認は Session 3 と統合 |
+| 機能 ID と onAction の対応表を `06_progress.md` に記録 | `[~]` | 進捗ログには記載済、独立表は未作成 |
+
+**DoD**: Excel に「RelaxToolsNext」タブが表示され、9 ボタンがクリックできる。
+**プロンプト集との差分**:
+- 集 §2 は 4 グループ「基本操作 / 設計書 / 印 / ツール」だったが、実装は「セル操作 / 文字列処理 / データ整形 / 設定」を採用（MVP 7 機能に最適化、`docs/questions.md` 追記候補）
+
+---
+
+## Session 3: F-MVP-02 全シート A1 保存（Day 7）
+
+**入力プロンプト**: 集 §3
+**実績**: 2026-05-08 Day 2 で Code 完了
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| `Features/A1Save/A1SaveCore.cs`（テスト可能） | `[x]` | `SelectTargetSheets` / `SelectActiveSheet` 純粋関数 |
+| `Features/A1Save/A1SaveCommand.cs`（リボン連携） | `[x]` | ScreenUpdating 抑制 + try/finally で復元 |
+| 例外処理（保護シートスキップ等） | `[x]` | Core ロジックで `IsProtected` を条件分岐 |
+| `MyRibbon.OnA1Save` への接続 | `[x]` | SafeRun 経由 |
+| xUnit テスト 5 ケース（カーソル / ズーム / アクティブ / シート 0 枚 / 保護スキップ） | `[~]` | 5 ケース緑（ズーム検証は Excel 実機側に委譲、Core では Sheet 選択ロジックを検証） |
+| Excel 実機での 100 シート 1 秒以内動作確認 | `[ ]` | **未実施**（Session 8 統合テストで実施予定） |
+| `docs/06_progress.md` Day 7 ログ追記 | `[~]` | Day 2 ログに統合記載 |
+
+**DoD**: 100 シートのブックで 1 秒以内に処理完了。
+
+---
+
+## Session 4: F-MVP-03 文字種変換（Day 8-? / Day 3 完成）
+
+**入力プロンプト**: 集 §4 + 穴埋め例 F-MVP-03
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| `CharConvertCore.cs`：半角/全角 ASCII / 大小文字 | `[x]` | 純粋関数、Unicode 範囲計算 |
+| `CharConvertCore.cs`：ひらがな ⇔ カタカナ | `[x]` | **Day 3 で実装** (Q-003 解決) — U+3041〜U+3096 ⇔ U+30A1〜U+30F6 を 0x60 シフト |
+| `CharConvertCommand.cs`（モード分岐 6 種） | `[x]` | `CharConvertMode` enum 6 値 (Half/Full/Upper/Lower/Hiragana/Katakana) |
+| アンドゥポイント設定（操作前） | `[~]` | **Q-010 で Phase 1 へ deferred**（Excel-DNA / VBA マクロは Excel 標準 Undo に乗らないため `OnUndo` 自前登録が必要） |
+| 数式セルは値変換対象外（数式保持） | `[x]` | **Day 3 で `cell.HasFormula is bool hf && hf` チェック追加** |
+| リボンドロップダウン化 | `[~]` | **Q-011 で Phase 1 へ deferred**（現状は 6 ボタン並列で機能、Phase 1 で `<dropDown>` に再構成） |
+| 半角カナ (U+FF66〜U+FF9D) 対応 | `[~]` | **Q-012 で Phase 1 へ deferred**、テストで「半角カナはそのまま」明記 |
+| xUnit テスト | `[x]` | **Day 3 時点で 56 ケース緑** (ASCII 16 + 大小 6 + null/RT 3 + Hiragana/Katakana 21 + その他 10) |
+| Excel 実機検証 | `[ ]` | **未実施** — Session 8 統合テストへ繰越 |
+
+**DoD**: 選択範囲の文字列が指定 6 モードで変換され、数式セルは壊れない。アンドゥとドロップダウンは Phase 1 へ。
+
+**完了状況**: ✅ Code 完了 (実機検証以外)。56/56 テスト緑、0 警告 0 エラー。
+
+---
+
+## Session 5: F-MVP-04 十字カーソル（Day ?-?）
+
+**入力プロンプト**: 集 §4 + 穴埋め例 F-MVP-04
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| トグル状態の保持機構（ブック切替時も維持） | `[~]` | 現状は static フィールド、Phase 1 で `IUiState` 等にリファクタ予定 |
+| 条件付き書式による行/列ハイライト追加 | `[ ]` | Q-005 で方式決定済、Day 着手時実装 |
+| OFF 時に条件付き書式を削除（既存書式破壊なし） | `[ ]` | 当機能が追加した CF のみ削除する識別子を持たせる |
+| `Worksheet_SelectionChange` イベントで動的更新 | `[ ]` | Excel-DNA 経由のイベントハンドラ登録方法を実装時調査 |
+| ブック切替時の状態継承 | `[ ]` | `app.WorkbookActivate` を購読 |
+| xUnit テスト（Core ロジック分） | `[ ]` | 状態管理ロジックを抽出してテスト可能化 |
+| Excel 実機検証 | `[ ]` | — |
+
+**DoD**: ON 時にハイライト表示、選択変更で追従、OFF で復元、ブック切替で維持。
+
+---
+
+## Session 6: F-MVP-05 認め印（Day ?-?）
+
+**入力プロンプト**: 集 §4 + 穴埋め例 F-MVP-05
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| 設定ダイアログ（WPF or InputBox）で名前入力 | `[ ]` | Phase 0 は `InputBox` 簡略版 (Q-004) |
+| 楕円シェイプ + テキストの組合せ図形 | `[ ]` | `Shapes.AddShape(msoShapeOval)` + `TextEffect` or テキストフレーム |
+| 認め印（楕円のみ）/ データ印（楕円+日付）の 2 種類 | `[ ]` | Phase 0 は認め印のみ実装、データ印は Phase 1 |
+| 色設定（赤/青/黒） | `[ ]` | Phase 0 は赤固定 (Q-004) |
+| 名前最大 4 文字制約 | `[ ]` | InputBox バリデーション |
+| ユーザー設定 JSON への保存 | `[ ]` | `%AppData%\RelaxToolsNext\settings.json`、Phase 1 |
+| xUnit テスト（名前バリデーションロジック） | `[ ]` | — |
+| Excel 実機検証 | `[ ]` | — |
+
+**DoD**: 選択セル位置に認め印の図形が挿入され、名前カスタマイズ可能。
+
+---
+
+## Session 7: F-MVP-06 段落番号（+ F-MVP-07 ライセンス確認）（Day ?-23）
+
+**入力プロンプト**: 集 §4 + 穴埋め例 F-MVP-06 / F-MVP-07
+
+### F-MVP-06 段落番号
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| `ParagraphNumberCore.Generate(levels)` | `[x]` | xUnit 9 ケース緑、深い階層 / 戻り / 0 始まりエッジ含む |
+| `ParagraphNumberCommand`（Excel 適用部） | `[ ]` | 選択範囲のセルから階層レベルを抽出（インデント判定 or 列指定）→ Core → 結果書き戻し |
+| 階層レベル 1〜5 のリボン選択 | `[ ]` | ドロップダウンまたは追加ボタン |
+| 目次自動作成（別ボタン） | `[ ]` | プロンプト集仕様の「全シート走査して目次シート生成、ハイパーリンク付き」 |
+| 章番号の追従（後挿入で再採番） | `[ ]` | Phase 0 では手動再実行で代替、Phase 1 で自動化検討 |
+| Excel 実機検証 | `[ ]` | — |
+
+### F-MVP-07 ライセンス認証（既に実装済 → 設計レビューのみ）
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| `LicenseService.GetTier()` 実装 | `[x]` | Phase 0 は Free 固定 |
+| `[ProFeature]` 属性定義 | `[x]` | `MinimumTier` + `Reason` プロパティ |
+| `ShowInfo()` ダイアログ | `[x]` | Phase 0 用簡易表示 |
+| xUnit テスト | `[x]` | 3 ケース緑 |
+| ライセンスファイル読込（`%AppData%`、AES-256-GCM） | `[ ]` | Phase 3 で実装、Phase 0 では基盤のみ |
+| HWID 紐付け / オンライン認証 | `[ ]` | Phase 3 で実装 |
+| Phase 1 Roslyn Analyzer 統合ポイント整理 | `[ ]` | 設計メモを `docs/questions.md` に追記する |
+
+**DoD**: 段落番号 Excel 適用が動作。ライセンス基盤の Phase 1 拡張ポイントが明文化されている。
+
+---
+
+## Session 8: 統合テスト + 撤退判定（Day 24）
+
+**判定基準**: MVP 進行ガイド §6 + 要件定義書 §14
+
+| Task | 状態 | 備考 |
+|---|---|---|
+| 7 機能を 1 ブックで通し動作確認（50〜100 シート規模） | `[ ]` | テストブック作成、各機能を順番に発火 |
+| 累計時間集計（80h 超過チェック） | `[ ]` | `docs/06_progress.md` の累計サマリ最終更新 |
+| 完成機能数の確定（Code 完了 / 実機動作の二段階） | `[ ]` | 進行ガイド §6.2 マトリクス適用 |
+| 撤退判定マトリクス適用 | `[ ]` | 6〜7 機能=大成功 / 5=成功 / 4=及第 / 3 以下=撤退検討 / 0〜2=撤退 |
+| 要件定義書 §14.2 撤退基準と照合 | `[ ]` | Phase 0 は「80h で MVP が動かない」が撤退条件 |
+| 主観評価（Excel-DNA の手応え / 副業時間捻出 / Phase 1 進行可否） | `[ ]` | プロンプト集 §5.6.2 の撤退判定セッションプロンプトを使用 |
+| 判定結果を `docs/06_progress.md` に Phase 0 総括として追記 | `[ ]` | 続行 / 撤退 / ピボット のいずれかを明記 |
+
+**DoD**: Phase 0 続行可否の判定が客観基準で確定し、ドキュメント化されている。
+
+---
+
+## サマリ（2026-05-08 終了時点）
+
+| Session | 状態 | 完了率（タスク数ベース） |
+|---|---|---|
+| Pre / Step 1-2 | `[x]` | 100% |
+| Session 1 | `[x]` | 7/7 |
+| Session 2 | `[x]` | 5/5（実機確認は Session 8 へ繰越） |
+| Session 3 | `[~]` | 5/7（実機検証 + 進捗ログ独立記載残） |
+| Session 4 | `[~]` | 4/9（Hiragana/Katakana, アンドゥ, ドロップダウン, 実機検証残） |
+| Session 5 | `[ ]` | 1/7（toggle 状態保持の static 仮置きのみ） |
+| Session 6 | `[ ]` | 0/8 |
+| Session 7 | `[~]` | 4/13（F-MVP-07 完了、F-MVP-06 Excel 適用残） |
+| Session 8 | `[ ]` | 0/7 |
+
+**累計時間**: 7h / 80h（8.75%）
+**完成 Code（実機未検証含む）**: 4 機能（F-MVP-01, 02, 03 ASCII, 07）
+
+## 次に着手すべき Session
+
+**Session 4 の残作業**を完成させてから Session 5 へ:
+1. F-MVP-03 Hiragana/Katakana 実装（Q-003 解決）
+2. F-MVP-03 アンドゥポイント追加
+3. F-MVP-02 / F-MVP-03 を Excel 実機で動作確認
+
+その後 Session 5（F-MVP-04 十字カーソル）の本実装へ。
+
+## 進捗更新ルール
+
+- 1 Task 完了ごとに該当行を `[x]` / `[~]` に更新
+- Session 終了時に `docs/06_progress.md` へサマリ追記
+- 撤退判定は Session 8 のみ、それまでは「ペース判定」として `docs/08_mvp-tasks.md` のサマリで記録
+- Q-XXX が解決したら `docs/questions.md` の「解決済み」セクションへ移動

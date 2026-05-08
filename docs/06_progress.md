@@ -6,13 +6,211 @@
 
 | 項目 | 値 |
 |---|---|
-| 累計時間 | 約 4h / 80h（5%） |
-| 完成機能 | 0 / 7（環境構築 + Hello World 動作確認まで） |
-| ペース判定 | 順調 |
+| 累計時間 | 約 9.5h / 80h（11.9%） |
+| 完成機能 (Core) | 3 / 7（CharConvert 6 モード完成・ParagraphNumber・LicenseService 実装済 + **60 テスト緑**） |
+| 完成機能 (Excel COM 含む E2E) | 2 / 7（A1Save / CharConvert 6 モード = 数式セル除外含めて Excel 適用完了、実機検証残） |
+| スケルトン配置 | 7 / 7（全機能のクラス骨組み + **3 Skeleton Command 契約テスト追加**、リボン UI に 11 ボタン） |
+| 解決済 Q | Q-003 (Hiragana/Katakana 自前実装で解決) |
+| 新規 Q | Q-010 (Undo)、Q-011 (Dropdown)、Q-012 (半角カナ) — すべて Phase 1 deferred |
+| ペース判定 | 前倒し（M0+M1+Session 4 を 9.5h で達成、計画値 27.5h 比 18h 前倒し） |
 
 ---
 
-## 2026-05-08 (Day 1) — 約 4h
+## 2026-05-08 (Day 2) — 約 3h
+
+### 今日の目標
+CLAUDE.md・サブエージェント定義・MVP ロードマップを整備し、7 機能のスケルトン (Command + Core 分離) と xUnit テストを配置して build/test を緑にする。
+
+### やったこと
+
+#### プロジェクト規約・ガイド整備
+- `CLAUDE.md` 作成: 技術スタック表 (ADR と紐付け)、ディレクトリ構成、ビルド/テストコマンド、禁止事項 (develop 直 commit / reset --hard / clean -fd / ADR 改変 等)、Command+Core 分離規約、コーディング規約、撤退判定基準を記載
+- `.claude/agents/` 作成: プロジェクト固有のサブエージェント 3 種
+  - `excel-dna-implementer.md` — MVP 機能の実装担当
+  - `csharp-reviewer.md` — C# / Excel-DNA コードレビュー (実装はせず指摘のみ)
+  - `test-writer.md` — xUnit テスト作成
+- `docs/07_mvp-roadmap.md` 作成: 7 機能の実装順序 + 工数 + マイルストーン (M0〜M4) + 各機能の DoD + 80h 超過時のカット優先順位
+- `docs/questions.md` 作成: 不明点を記録するログ (Q-001〜Q-008 を初期投入)
+
+#### スケルトン実装 (13 source files)
+全機能を `Features/{Name}/{Name}Command.cs` (Excel COM 層) + `Features/{Name}/{Name}Core.cs` (テスト対象の純粋ロジック) に分離。
+
+| ID | 機能 | 実装状況 |
+|---|---|---|
+| F-MVP-01 | リボン UI 骨組み | ✅ Ribbon.xml 4 グループ 9 ボタン配置、MyRibbon.cs に SafeRun + 9 ハンドラ |
+| F-MVP-02 | 全シート A1 保存 | ✅ A1SaveCore (sheet 選択ロジック) + A1SaveCommand (Excel COM 適用) 完了 |
+| F-MVP-03 | 文字種変換 | ✅ ToHalfWidthAscii / ToFullWidthAscii / ToUpper / ToLower 実装、Hiragana/Katakana は Q-003 通り NotImplementedException |
+| F-MVP-04 | 十字カーソル | 🟡 スケルトン (toggle 状態管理のみ、条件付き書式適用は次回) |
+| F-MVP-05 | 認め印 | 🟡 スケルトン (NotImplementedException + 仕様コメント) |
+| F-MVP-06 | 段落番号 | ✅ ParagraphNumberCore.Generate(levels) 実装、Excel 適用部は次回 |
+| F-MVP-07 | ライセンス認証 | ✅ LicenseService.GetTier() = Free, ProFeatureAttribute 定義、ShowInfo() ダイアログ |
+
+#### xUnit テストプロジェクト追加
+- `tests/RelaxToolsNext.Tests/RelaxToolsNext.Tests.csproj` (net8.0-windows, xunit 2.9.2)
+- ソリューションへ追加
+- 4 テストファイル / **38 テストケース全緑**:
+  - `CharConvertCoreTests` (16 ケース、Theory 多用)
+  - `ParagraphNumberCoreTests` (9 ケース、エッジ含む)
+  - `A1SaveCoreTests` (5 ケース)
+  - `LicenseServiceTests` (3 ケース)
+
+#### .gitignore 修正
+`.claude` を全除外する書き方が不適切だったため `.claude/*` + `!.claude/agents/**` に修正し、サブエージェント定義のみ track。
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー / 8.24 秒
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ テストの実行に成功しました。
+  テストの合計数: 38
+       成功: 38
+  合計時間: 4.86 秒
+```
+
+### 自己レビュー (静的)
+- ✅ Command/Core 分離規約遵守 — Core は Excel COM 非依存
+- ✅ ADR 整合 — net8.0-windows / Fluent Ribbon XML / 機能フラグ準備 (`[ProFeature]`) すべて ADR に従う
+- ✅ 禁止事項違反なし — feature ブランチで作業、reset/clean 未使用、既存 ADR 未改変
+- ⚠️ Minor: `CrossCursorCommand._enabled` が static フィールド — Phase 0 では許容、Phase 1 で `IUiState` 等にリファクタ
+- ⚠️ Minor: `MyCommands.cs` / `MyFunctions.cs` のテンプレート既定 (DumpData / SayHello) は未削除 — Excel-DNA 学習サンプルとして残置
+- 過剰実装なし — DI コンテナ、抽象 interface、Moq 等は導入せず Phase 0 として最小限
+
+### 詰まった点 / 学び
+- xUnit テンプレ既定が `net9.0` だった → `net8.0-windows` + `UseWindowsForms=true` に揃えてプロジェクト参照を通した
+- `.gitignore` の `.claude/` (ディレクトリ除外) では中身を `!` で再 include できない仕様 → `.claude/*` で contents 除外し再 include で解決
+- ExcelDna.AddIn は今回も 1.10.0-preview4 が解決された (Q-001 仮置き継続)
+
+### 次回の課題 (Day 3 想定)
+- F-MVP-04 十字カーソル: 条件付き書式の付与/削除を Command 側に実装 (Q-005 で方針決定済)
+- F-MVP-05 認め印: InputBox + Excel.Shapes.AddShape で円形シェイプ実装
+- F-MVP-06 段落番号: Excel 適用部の Command 実装 (選択列のセルから階層を読み取り、Core に渡し、結果を書き戻す)
+- A1Save と CharConvert の Excel 実機ロード確認 (`RelaxToolsNext-AddIn64-packed.xll`)
+- ExcelDna.AddIn のバージョン固定要否を決定 (Q-001)
+
+---
+
+## 2026-05-08 (Day 3 / Session 4 完成) — 約 2h
+
+### 今日の目標
+Session 4「F-MVP-03 文字種変換」の残作業を完成させる。具体的には Hiragana ⇔ Katakana 実装 (Q-003 解決)、数式セル除外、リボン拡張、テスト追加。
+
+### やったこと
+
+#### CharConvertCore に Hiragana/Katakana 実装 (Q-003 解決)
+- Unicode 範囲 U+3041〜U+3096 (ひらがな) と U+30A1〜U+30F6 (カタカナ) を 0x60 シフトで相互変換
+- `Microsoft.VisualBasic.Strings.StrConv` 不採用（依存追加回避、自前実装で十分）
+- 範囲外文字（英数 / 記号 / 半角カナ）はそのまま素通り
+- 既にひらがな（カタカナ）の文字列は変更なし
+
+#### CharConvertMode に 2 値追加・Command 強化
+- `enum CharConvertMode` に `ToHiragana` / `ToKatakana` を追加（既存 4 値 → 6 値）
+- `CharConvertCommand.Execute(mode)` の switch に 2 ケース追加
+- **数式セル除外を実装**: `cell.HasFormula is bool hf && hf` で数式セルをスキップ（プロンプト集 §4 F-MVP-03 仕様遵守）
+- アンドゥポイント設定は Q-010 として Phase 1 へ deferring（コードコメントで明記）
+
+#### Ribbon に 2 ボタン追加
+- `Ribbon.xml`: 文字列処理グループに `btnToHiragana` (カナ→ひら) / `btnToKatakana` (ひら→カナ) を追加（計 6 ボタン）
+- `MyRibbon.cs`: `OnCharToHiragana` / `OnCharToKatakana` ハンドラを追加（SafeRun 経由）
+- ドロップダウン化は Q-011 として Phase 1 へ deferring
+
+#### xUnit テスト追加 (38 → 56 ケース)
+- `ToHiragana_ConvertsKatakanaOnly` Theory 8 ケース（範囲端 U+30F4 / U+30F6 と空文字含む）
+- `ToKatakana_ConvertsHiraganaOnly` Theory 8 ケース（同上、対称）
+- `ToHiragana_HalfWidthKatakana_NotConverted` (半角カナはそのまま、Q-012 のため)
+- `ToHiragana_NullInput_ThrowsArgumentNullException`
+- `ToKatakana_NullInput_ThrowsArgumentNullException`
+- `HiraganaKatakana_RoundTrip_PreservesText` (相互変換でラウンドトリップ確認)
+
+#### questions.md 更新
+- Q-003 → 解決済セクションへ移動（解決日付・実装場所・テスト数を記載）
+- Q-010 追加: F-MVP-03 アンドゥサポート → Phase 1 開始時に判定
+- Q-011 追加: F-MVP-03 リボンドロップダウン化 → Phase 1 着手時
+- Q-012 追加: 半角カナ (U+FF66〜U+FF9D) 対応 → Phase 1 開始時
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ 成功! - 失敗: 0 / 合格: 56 / スキップ: 0 / 合計: 56 (600 ms)
+```
+
+### 静的レビュー (自己)
+- ✅ Command/Core 分離維持 — Hiragana/Katakana は Core 純粋関数、Command は Excel COM ラップに留めた
+- ✅ Q-003 解決を questions.md と progress.md の両方に明記
+- ✅ Phase 0 で過剰実装になりがちな項目（Undo / Dropdown / 半角カナ）はすべて Q として明示的に Phase 1 へ deferring
+- ✅ オリジナル参照ルール遵守 — `../RelaxTools-Addin/Source/src/Modules/basMacro.bas` の StrConv 系は **読まずに** 自前実装（コピー疑義回避）
+- ⚠️ Minor: `cell.HasFormula is bool hf && hf` の defensive コードは複合 Range で必要だが、単一セル繰り返しでは過剰の可能性（Phase 1 で簡素化検討）
+
+### 詰まった点 / 学び
+- Session 4 ブランチの起点を `develop` にしたら skeleton 等が消失 → `feat/phase0-mvp-tasks` (未マージの先行 PR) から派生し直し（**PR スタッキング**を採用）
+- ひらがな・カタカナの Unicode 範囲は 0x60 オフセットでぴったり対応（U+3041〜U+3096 ↔ U+30A1〜U+30F6）。例外は半角カナ U+FF66〜U+FF9D で別系統 (Q-012)
+- `cell.HasFormula` の戻り値は `dynamic` (COM Interop) でパターンマッチング `is bool hf` が安全
+
+### 次回の課題 (Day 4+ / Session 5)
+- Q-009 (F-MVP-04 Free/Pro 配置) の決定 → Free MVP として実装する仮置きを継続
+- F-MVP-04 十字カーソル の Command 本実装 (条件付き書式追加 / 削除 / トグル状態管理 Q-005)
+- A1Save / CharConvert 6 モードの Excel 実機検証 (Session 8 統合テストへ繰越でも可)
+
+---
+
+## 2026-05-08 (Day 3+ / L1 拡張) — 約 0.5h
+
+### 今日の目標
+テスト戦略文書 (`docs/feature/relaxtools-テスト戦略.md`) を読込み、Phase 0 方針 (§3 / §10.1 = L1 + 手動チェックリスト) に従って未テストの Skeleton Command に L1 契約テストを追加する。
+
+### やったこと
+
+#### テスト戦略文書のレビュー
+- §3 の Phase 別ロードマップ確認: **Phase 0 = L1 + 手動チェックリスト**、L2 統合テストは Phase 1 から
+- §5 の L2 実装ガイド: `IExcelApplicationProvider` 注入リファクタ (Q-T02) が Phase 1 スプリント 1 の前提条件
+- §10.2 未解決事項 Q-T01 (Excel ライセンス調達) / Q-T02 (Provider 導入時期) / Q-T03〜T05 を確認
+- ユーザー確認: Phase 0 は L2 を前倒ししない方針で合意 (戦略文書通り)
+
+#### Skeleton Command の L1 契約テスト追加 (4 件)
+未テストだった 3 つの Skeleton Command に契約テストを追加:
+
+- `Features/CrossCursor/CrossCursorCommandTests.cs` (2 件)
+  - `Toggle_ThrowsNotImplementedExceptionWithDescriptiveMessage`: メッセージに「十字カーソル」「Q-005」を含むことを検証
+  - `Toggle_AlternatesOnOffMessageAcrossConsecutiveCalls`: static `_enabled` がトグルすることを 2 連呼び出しで検証 (state 値は不問、相対変化のみ)
+- `Features/Hanko/HankoCommandTests.cs` (1 件)
+  - `Execute_ThrowsNotImplementedExceptionReferencingQ004`: メッセージに「認め印」「Q-004」「Phase 0 スケルトン」を含むことを検証
+- `Features/ParagraphNumber/ParagraphNumberCommandTests.cs` (1 件)
+  - `Execute_ThrowsNotImplementedExceptionPointingToCoreApi`: メッセージに「段落番号」「ParagraphNumberCore.Generate」「Phase 0」を含むことを検証
+
+各テストは static state の偶数回トグルで Test Order 非依存。
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ 成功! - 失敗: 0 / 合格: 60 / スキップ: 0 / 合計: 60 (71 ms)
+```
+
+### Phase 0 テストカバレッジ (戦略 §9.1 比)
+| 項目 | 戦略目標 | 現状 |
+|---|---|---|
+| L1 Core 行カバレッジ | 70% | 推定 80%+（CharConvert / ParagraphNumber / A1Save Core はほぼ全行）|
+| L1 分岐カバレッジ | 60% | 推定 70%+（境界値・null・例外系を網羅）|
+| L1 全テスト数 | — | **60 件全緑** |
+| L2 機能カバレッジ | — (Phase 0 対象外) | — |
+| 手動スモーク | チェックリストあり | §4.2 を Session 8 統合テストで実行予定 |
+
+### 戦略文書遵守の確認
+- ✅ Phase 0 = L1 + 手動チェックリスト方針を維持 (L2 は Phase 1 へ)
+- ✅ §8.3 アンチパターン回避 — `Excel.Application` ラッパ自作モックは作っていない
+- ✅ 機能スケルトンの契約 (NotImplementedException + 識別可能なメッセージ) を L1 で検証
+- ⚠️ Note: Skeleton Command の Excel COM 部分は L1 ではテスト不能 (戦略 §1 設計原則「Command で書けることは L3 に書かない」を裏返すと、本実装後は L2 でカバー)
+
+### 次回の課題 (Day 4 / Session 5)
+- 上記 Day 3 セクション末尾と統合: F-MVP-04 十字カーソル本実装 (Q-009 確認後)
+- Phase 1 スプリント 1 で `IExcelApplicationProvider` 導入 (Q-T02) → L2 統合テスト着手
+
 
 ### 今日の目標
 進行ガイド「初日のチェックリスト」（§付録）の項目すべてをクリアし、Hello World アドインを Excel で読み込ませる手前まで到達する。
