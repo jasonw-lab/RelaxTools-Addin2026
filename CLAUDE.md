@@ -121,8 +121,64 @@ src/RelaxToolsNext/bin/Debug/net8.0-windows/publish/RelaxToolsNext-AddIn64-packe
 
 ## 参照優先順位
 
+### 本リポジトリ内
 1. **本 CLAUDE.md**（運用ルール）
 2. `docs/feature/relaxtools-技術アーキテクチャ.md`（ADR）
 3. `docs/feature/relaxtools-要件定義.md`（機能要件）
 4. `docs/feature/RelaxTools_VSTO_機能比較表.md`（機能仕様）
 5. `docs/feature/relaxtools-MVP進行ガイド.md`（実装プロセス）
+6. `docs/07_mvp-roadmap.md` / `docs/08_mvp-tasks.md` / `docs/09_session-tasks.md`（タスク管理 3 階層）
+7. `docs/questions.md`（実装中の判断保留事項）
+
+### 外部リポジトリ（読み取り専用、本リポジトリには含めない）
+8. **`../RelaxTools-Addin/`** — オリジナル RelaxTools VBA ソース (v4.28.0 / 2022-07)
+   - `Source/src/{Class, Form, Microsoft Excel Objects, Modules}/` — VBA 実装本体（約 24,800 行）
+   - `Source/customUI/customUI.xml` — オリジナルのリボン定義（7 タブ × 30+ グループ × 250+ ボタン）
+9. **`../RelaxTools-Addin/docs/original-analysis/`** — 上記 VBA を解析した移植検討資料（**最重要**、本プロジェクトの機能仕様の一次ソース）
+   - `01-original-feature-list.md` — カテゴリ A〜Q の機能棚卸し（元 VBA Module / Sub への対応付き）
+   - `02-original-ui-menu-ribbon-map.md` — オリジナルリボン UI の構造マップ
+   - `03-original-migration-priority.md` — Phase 1 (Free / 30 機能) と Phase 2 (Pro / 20 機能) の移植優先度
+
+## オリジナル RelaxTools の参照ルール（重要）
+
+要件定義書 §9.3 の通り、オリジナル RelaxTools の **コード / UI 文言の流用は著作権リスク**。以下を厳守:
+
+| 行為 | 可否 | 補足 |
+|---|---|---|
+| 機能の **振る舞い・UX を参考** にする | ✅ OK | 「全シート A1 保存」が何をするかの理解、エッジケースの拾い出し |
+| `01-original-feature-list.md` から機能 ID（A-07, F-01 等）を引用 | ✅ OK | 解析文書は本プロジェクトの一次ソース |
+| 元 VBA Module 名・Sub 名の **言及**（コメント / progress ログ） | ✅ OK | "F-MVP-02 ≈ オリジナルの `basMacro.setAllA1save`" のような対応関係明記 |
+| 元 VBA コードの **構造・アルゴリズムを参考** にする | 🟡 注意 | 完全独自実装に書き直す。クリーンルーム手法を意識 |
+| 元 VBA コードを **そのまま C# に移植** | ❌ NG | 行単位の写しは流用扱い |
+| **UI ラベル・ヘルプ文言・エラーメッセージ** をそのまま使う | ❌ NG | 「全シートA1選択して上書き保存」等は参考にしつつ独自表現に |
+| **アイコン画像** を流用 | ❌ NG | `Source/customUI/images/` のリソースは使わない |
+| 元 VBA の **コメント文** をそのまま使う | ❌ NG | 文章としての著作物 |
+
+### MVP 7 機能とオリジナル解析の対応マップ
+
+機能仕様で迷ったら以下を参照（読むのは OK、コピーはしない）:
+
+| 本プロジェクト | オリジナル解析 ID | 元 VBA Module / Sub | 注記 |
+|---|---|---|---|
+| F-MVP-02 全シート A1 保存 | A-07 | `basMacro.setAllA1`, `setAllA1save`, `setA1SheetName`, `setA1SheetAll` | BeforeSave イベント連携の有無は解析参照 |
+| F-MVP-03 文字種変換 | F-01 | `Strings.StrConv` ベース実装 | 全半・大小・ひら/カナの境界仕様は解析参照 |
+| F-MVP-04 十字カーソル | H-01 | （SelectionChange イベント） | **解析では Pro 候補だが本要件では Free MVP** — Q-009 候補 |
+| F-MVP-05 認め印 | K-08 | （電子職印 4 種、データ印 / 認め印 / ビジネス印 / 桜印 ギャラリー） | Phase 0 では認め印のみ |
+| F-MVP-06 段落番号 | L-01, L-02 | （段落番号 追加 / 削除 / 更新 / インデント） | 章番号自動追従は仕様の一次ソース |
+| F-MVP-07 ライセンス認証 | （該当なし） | — | 独自機能 |
+
+**F-MVP-01（リボン UI 骨組み）はオリジナル `customUI.xml` の構造を参考にしない**: 250 ボタンを再現する意図はないため、本プロジェクト独自の 4 グループ最小構成を採用。
+
+### Bash / PowerShell からの参照例
+
+```bash
+# オリジナル VBA を読む（参考のみ、コピー禁止）
+ls ../RelaxTools-Addin/Source/src/Modules/
+cat ../RelaxTools-Addin/Source/src/Modules/basMacro.bas | head -200
+
+# オリジナル UI 構造を確認
+cat ../RelaxTools-Addin/Source/customUI/customUI.xml
+
+# 解析文書を引く
+grep -n "F-01" ../RelaxTools-Addin/docs/original-analysis/01-original-feature-list.md
+```

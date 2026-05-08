@@ -70,6 +70,13 @@
 - 撤回コスト: 低
 - 期限: Phase 1 開始時
 
+### Q-009: 十字カーソル (F-MVP-04 / H-01) の Free / Pro 配置
+
+- 状況: 本プロジェクトの要件定義 §6.2.1 では F-MVP-04 を **Phase 0 MVP（Free 版）**として扱うが、オリジナル解析文書 `../RelaxTools-Addin/docs/original-analysis/03-original-migration-priority.md` の Phase 2 表 #9 では **Pro 候補**としている（理由: 描画性能改善余地が大きい / 大画面 Excel での重宝度）
+- 仮置きの選択肢: **本プロジェクトの要件定義通り Free MVP として実装**。Phase 1 以降で「Pro 限定の高機能版（カスタム色 / セル単位ハイライト / Excel イベント連携）」を上乗せする二層構成を検討
+- 撤回コスト: 中（実装後に Pro 化する場合は機能フラグ追加が必要）
+- 期限: F-MVP-04 着手前（Session 5 開始時）
+
 ---
 
 ## 解決済み

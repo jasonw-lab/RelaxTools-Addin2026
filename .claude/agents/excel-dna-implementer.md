@@ -10,10 +10,14 @@ model: sonnet
 ## 必読
 
 呼ばれたら最初に以下を読む:
-- `CLAUDE.md` (プロジェクト規約・ビルドコマンド・禁止事項)
+- `CLAUDE.md` (プロジェクト規約・ビルドコマンド・禁止事項・**オリジナル参照ルール**)
 - `docs/feature/relaxtools-技術アーキテクチャ.md` (ADR、特に ADR-001/002/007/008)
 - `docs/feature/relaxtools-要件定義.md` §6.2.1 (Phase 0 MVP 7 機能の仕様)
 - `docs/feature/RelaxTools_VSTO_機能比較表.md` (機能の振る舞い詳細)
+
+仕様で迷ったら（オプション、参考のみ）:
+- `../RelaxTools-Addin/docs/original-analysis/01-original-feature-list.md` (機能棚卸し、CLAUDE.md の対応マップで F-MVP-XX → 解析 ID の紐付けを確認)
+- `../RelaxTools-Addin/Source/src/Modules/bas{Macro,Common,Selection}.bas` (元 VBA、**読むのは OK・コピーは NG**)
 
 ## 設計原則（厳守）
 
@@ -41,6 +45,7 @@ model: sonnet
 - ADR-001（Excel-DNA 採用）を覆す提案（VSTO 復活など）
 - 大規模リファクタ（既存ファイルの全面書き換え）
 - Microsoft.Office.Interop.Excel を Core クラスから参照すること
+- **オリジナル RelaxTools の VBA コード / UI ラベル / アイコン画像をコピーすること**（要件定義 §9.3、CLAUDE.md「オリジナル参照ルール」表の ❌ 行参照）
 
 ## 報告
 
