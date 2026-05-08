@@ -20,6 +20,7 @@
 | ADR-006 | ライセンス認証方式（オンライン認証 + HWID紐付け） | Accepted | 2026-05-07 |
 | ADR-007 | UI フレームワーク（Fluent Ribbon XML + WPF タスクペイン） | Accepted | 2026-05-07 |
 | ADR-008 | プロジェクト構成（Free/Pro 共通コードベース＋機能フラグ） | Accepted | 2026-05-07 |
+| ADR-009 | 自動テスト戦略（3 層モデル：xUnit Core / COM Interop 統合 / WinAppDriver UI） | Accepted | 2026-05-08 |
 
 ---
 
@@ -616,6 +617,120 @@ RelaxTools.sln
                     │ 同じ API を呼出           │
                     └──────────────────────────┘
 ```
+
+---
+
+# ADR-009: 自動テスト戦略（3 層モデル）
+
+## ステータス
+**Accepted** — 2026-05-08
+
+## コンテキスト
+
+ADR-001（Excel-DNA 採用）と CLAUDE.md「機能スケルトン規約」により、本プロジェクトのテスト容易性は次の制約を受ける。
+
+- **Excel COM オブジェクト（Application/Workbook/Range/Shapes）は実質モック不可能**
+  Interop 型は巨大で動的なメンバが多く、`Moq` での疑似化はメンテ負荷が現実離れする。CLAUDE.md でも「ロジックは Core に切り出して Command は薄ラッパに」と明記済。
+- **Excel-DNA は `.xll` を Excel.exe にロードする実行モデル**
+  「リボンを押した時に正しく動くか」は Excel プロセスを起動しない限り検証できない。
+- **Phase 0 は 80h 予算 + 撤退判定が最優先**
+  テスト基盤に過剰投資すると本来検証したい「7 機能を MVP で動かす」に時間が足りなくなる。
+- **要件定義 §7.6: コアロジックの xUnit カバレッジ 70% 以上、§7.1 起動 1 秒以内 / 機能呼出 500ms 以内、§7.5 Excel 2016〜365 / Win10/11 / x86/x64 互換** — テストで担保すべき非機能項目が明確に存在する。
+- **Phase 3 から商用配布 + Phase 4 で AppSource 出展** — 商用品質を担保する自動回帰テストが Phase 1〜2 で必要。
+
+候補となる E2E / 自動化テスト技術:
+
+1. **xUnit + Pure C# Core**（Excel COM 非依存、現状の `A1SaveCoreTests` 路線）
+2. **Microsoft.Office.Interop.Excel + xUnit**（Excel.exe を起動し COM 経由で Command を駆動）
+3. **WinAppDriver + Appium.WebDriver**（Windows UI Automation 経由でリボン実クリック）
+4. **FlaUI / UIAutomation 直叩き**（WinAppDriver と同等の UIA、ただし WebDriver プロトコルなし）
+5. **Microsoft UI Automation (UIA) + Pywinauto**（Python 系、混在は避けたい）
+6. **Playwright / Selenium**（Web 技術、Excel デスクトップ非対応）
+7. **Office.js 自動化テスト**（Phase 4 範囲、Phase 0〜3 では適用外）
+8. **完全手動チェックリストのみ**
+
+## 決定
+
+**3 層テストモデルを採用する。**
+
+| 層 | 何をテストするか | ツール | 導入 Phase | 必須/任意 |
+|---|---|---|---|---|
+| **L1: ユニット (Core)** | Excel 非依存の純粋ロジック（文字種変換境界、段落番号生成、シート選別、ライセンス判定 等） | xUnit + .NET 8 | Phase 0 から | **必須** |
+| **L2: 統合 (Command + 実 Excel)** | Excel.exe を起動し、Excel COM 経由で Command を呼び、Workbook 状態を assert | xUnit + `Microsoft.Office.Interop.Excel` + テスト用 `.xlsx` フィクスチャ | **Phase 1 から** | **必須** |
+| **L3: UI E2E (リボン経由)** | リボンボタン実クリック → 機能発火 → 結果検証。Pro 差別化機能（Grep / 差分比較）と回帰防止 | WinAppDriver + Appium.WebDriver (.NET) | **Phase 2 から、Pro 主要 5 機能のみ** | 任意（重要回帰のみ） |
+
+**Phase 0 での扱い**: L1 のみ自動化、L2/L3 は **手動スモークテスト チェックリスト**で代替する（80h 予算保護）。詳細は `docs/feature/relaxtools-テスト戦略.md` を参照。
+
+**明示的に不採用とするもの**:
+- L2 で Excel COM をモックするアプローチ（メンテ不可能）
+- WinAppDriver の Phase 0 導入（後述）
+- Playwright / Selenium（デスクトップ Excel 非対応）
+- Pywinauto（言語混在で CI 設計が複雑化）
+
+## 根拠
+
+### なぜ 3 層に分けるか
+- **Core (L1) は超高速で全機能カバー可能** — Excel 起動なし、CI 実行 5 秒以内、PR ごとに全件回す。
+- **Interop (L2) は Excel の挙動の真実を捕まえる唯一の現実的手段** — `XlSheetVisibility.xlSheetVisible` の意味、`ProtectContents` の挙動、`Workbook.Save()` のダイアログ、ズーム保存の永続化など、ドキュメントだけでは保証できない仕様を実機検証する。
+- **WinAppDriver (L3) はリボン XML / `onAction` 配線の回帰防止だけに使う** — テストの目的を「リボンクリックでハンドラが起動するか」に限定すれば、UIA Element の壊れやすさをテスト対象 5 ボタン程度に閉じ込められる。
+
+### なぜ L2 は Phase 1 からか
+Phase 0 の 80h は「7 機能を最低限動かす」のが目的で、ロードマップ末尾に「バグ修正 + 統合テスト + 撤退判定 8h」しか取れていない。L2 を Phase 0 に入れると 12h 以上消費し、撤退判定材料の収集が不十分になる。
+
+ただし **Phase 1 で先送りすると配布版に Excel 実機の挙動差分（Excel 2016 / 2019 / 365、x86/x64）が紛れ込むリスクが急増**するため、Phase 1 スプリント 1 の最初のタスクに固定する。
+
+### なぜ WinAppDriver を Phase 2 開始まで遅らせるか
+- WinAppDriver は v1.2.1 (2018) 以降 Microsoft からの公式更新が事実上停止。コミュニティ Fork (`Project-A11y/WinAppDriver` 等) で延命中。
+- Excel 2019/365 のリボンは UIA Tree が深く、`AutomationId` がローカライズの影響を受ける（日本語/英語環境で別 ID）。
+- リボンクリックの UI テストは「壊れやすい・直すコストが高い」のが業界の共通認識。Pro 主要機能の回帰防止に範囲を絞れば費用対効果が出るが、Phase 0/1 の MVP/Free 機能で広範に書くと負債化する。
+- 代替として Phase 1 では `MyRibbon.OnAction` を直接呼ぶ「**疑似 UI テスト**」を L2 に含める（リボン XML パースは別途検証）。
+
+### なぜ手動チェックリスト併用か
+- §7.5 Excel 互換性要件は CI ではカバーしきれない（CI Windows runner には Excel 365 が固定でしか入らない）。リリース前に開発者が複数 Excel バージョンで実機確認するゲートが必須。
+- §7.3 ユーザビリティ要件（リボン表示見栄え、エラーメッセージの分かりやすさ）は自動化に向かない領域。
+
+## 不採用の根拠
+
+### Excel COM をモックするアプローチ 不採用
+- `Excel.Application` は数千メンバ、`dynamic` 連鎖で `Moq` の Setup が爆発する。
+- 「モックが通って実機で落ちる」がほぼ確実に発生する（テストの意義喪失）。
+- CLAUDE.md の Command/Core 分離規約は「モックを書かない」前提の設計判断と整合する。
+
+### WinAppDriver の Phase 0 導入 不採用
+- 80h 予算で Pro 機能はそもそも実装されない（MVP は Free 7 機能のみ）。L3 でカバーする対象が存在しない。
+- リボン UI 変更（ボタン追加 / グループ再編）が頻発する Phase 0〜1 で UIA テストを書くと壊しっぱなしになる。
+- Phase 2 で Pro 機能群と Pro/Free 切替ロジックが固まってから書くのが投資効率最良。
+
+### Playwright / Selenium 不採用
+- 両者ともデスクトップ Excel をドライブできない（Office.js のタスクペインのみ可能）。
+- Phase 4 の Office.js 出展時点で Playwright 採用を再評価する（その時点で別 ADR を切る）。
+
+### 完全手動のみ 不採用
+- Phase 3 商用配布以降、月次パッチで 7 → 30 → 50 機能と増えていく見込み。手動回帰は破綻する。
+- 要件 §7.6「CI/CD で自動ビルド・テスト・パッケージング」と矛盾する。
+
+### `Microsoft.Office.Interop.Excel` を使わず Open XML SDK で `.xlsx` 検証 不採用
+- 「ファイルが保存されたか」は検証できるが、「ズーム 100%・標準ビュー・最初のシートアクティブ」は Excel が開いた状態でないと検証できない。
+- A1 保存・十字カーソル・認め印・段落番号など MVP 7 機能の大半が「実 Excel の状態」を検証対象にしている。
+
+## 結果（Consequences）
+
+### Positive
+- Phase 0 は L1 のみで 80h 予算を守れる（既存 `A1SaveCoreTests` 路線の継続）。
+- Phase 1 で L2 を導入すれば、Excel バージョン依存バグを早期発見でき、Phase 3 の法人配布リスクが低減。
+- L3 を Pro 主要機能に絞ることで、UIA テストの壊れやすさを実害の少ない範囲に閉じ込めできる。
+- カバレッジ 70%（§7.6）は L1 のみで十分達成可能（Core は Pure C#）。
+
+### Negative
+- L2 導入時に CI Windows runner で Excel をライセンス込みで動かす必要があり、`microsoft/setup-msbuild` だけでは足りず **GitHub-hosted ランナー上で Excel を別途インストール / セルフホストランナー検討**が発生する。
+- Phase 0 の手動スモークテストは開発者 1 名の主観に依存する（撤退判定の客観性低下）。これは「チェックリストの DoD 化」で部分緩和。
+- Interop アセンブリ参照は Office バージョン依存があり、テストプロジェクト側で `EmbedInteropTypes=true` 設定が必要。
+
+### Neutral / Mitigation
+- L2 で使うテスト用 `.xlsx` フィクスチャは `tests/fixtures/` に置き、Git LFS は当面使わない（小サイズで十分）。
+- Excel プロセス残留対策として、テスト基底クラス `ExcelInteropFixture` で `Application.Quit()` + `Marshal.FinalReleaseComObject` を確実に呼ぶ。
+- WinAppDriver が将来動かなくなるリスクは、L3 の対象を 5 機能以内に閉じることで切替コスト（FlaUI への移行 1〜2 日）を許容範囲に抑える。
+- L1 と L2 の責務分担は『**Core で書ける検証は L2 に書かない**』を原則とする（重複防止）。
 
 ---
 

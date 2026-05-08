@@ -6,13 +6,13 @@
 
 | 項目 | 値 |
 |---|---|
-| 累計時間 | 約 9h / 80h（11.25%） |
-| 完成機能 (Core) | 3 / 7（CharConvert 6 モード完成・ParagraphNumber・LicenseService 実装済 + **56 テスト緑**） |
+| 累計時間 | 約 9.5h / 80h（11.9%） |
+| 完成機能 (Core) | 3 / 7（CharConvert 6 モード完成・ParagraphNumber・LicenseService 実装済 + **60 テスト緑**） |
 | 完成機能 (Excel COM 含む E2E) | 2 / 7（A1Save / CharConvert 6 モード = 数式セル除外含めて Excel 適用完了、実機検証残） |
-| スケルトン配置 | 7 / 7（全機能のクラス骨組み配置済、リボン UI に **11 ボタン**配置） |
+| スケルトン配置 | 7 / 7（全機能のクラス骨組み + **3 Skeleton Command 契約テスト追加**、リボン UI に 11 ボタン） |
 | 解決済 Q | Q-003 (Hiragana/Katakana 自前実装で解決) |
 | 新規 Q | Q-010 (Undo)、Q-011 (Dropdown)、Q-012 (半角カナ) — すべて Phase 1 deferred |
-| ペース判定 | 前倒し（M0+M1 を 9h で達成、計画値 20h 比 11h 前倒し） |
+| ペース判定 | 前倒し（M0+M1+Session 4 を 9.5h で達成、計画値 27.5h 比 18h 前倒し） |
 
 ---
 
@@ -154,6 +154,62 @@ dotnet test RelaxTools.sln -c Debug --nologo
 - Q-009 (F-MVP-04 Free/Pro 配置) の決定 → Free MVP として実装する仮置きを継続
 - F-MVP-04 十字カーソル の Command 本実装 (条件付き書式追加 / 削除 / トグル状態管理 Q-005)
 - A1Save / CharConvert 6 モードの Excel 実機検証 (Session 8 統合テストへ繰越でも可)
+
+---
+
+## 2026-05-08 (Day 3+ / L1 拡張) — 約 0.5h
+
+### 今日の目標
+テスト戦略文書 (`docs/feature/relaxtools-テスト戦略.md`) を読込み、Phase 0 方針 (§3 / §10.1 = L1 + 手動チェックリスト) に従って未テストの Skeleton Command に L1 契約テストを追加する。
+
+### やったこと
+
+#### テスト戦略文書のレビュー
+- §3 の Phase 別ロードマップ確認: **Phase 0 = L1 + 手動チェックリスト**、L2 統合テストは Phase 1 から
+- §5 の L2 実装ガイド: `IExcelApplicationProvider` 注入リファクタ (Q-T02) が Phase 1 スプリント 1 の前提条件
+- §10.2 未解決事項 Q-T01 (Excel ライセンス調達) / Q-T02 (Provider 導入時期) / Q-T03〜T05 を確認
+- ユーザー確認: Phase 0 は L2 を前倒ししない方針で合意 (戦略文書通り)
+
+#### Skeleton Command の L1 契約テスト追加 (4 件)
+未テストだった 3 つの Skeleton Command に契約テストを追加:
+
+- `Features/CrossCursor/CrossCursorCommandTests.cs` (2 件)
+  - `Toggle_ThrowsNotImplementedExceptionWithDescriptiveMessage`: メッセージに「十字カーソル」「Q-005」を含むことを検証
+  - `Toggle_AlternatesOnOffMessageAcrossConsecutiveCalls`: static `_enabled` がトグルすることを 2 連呼び出しで検証 (state 値は不問、相対変化のみ)
+- `Features/Hanko/HankoCommandTests.cs` (1 件)
+  - `Execute_ThrowsNotImplementedExceptionReferencingQ004`: メッセージに「認め印」「Q-004」「Phase 0 スケルトン」を含むことを検証
+- `Features/ParagraphNumber/ParagraphNumberCommandTests.cs` (1 件)
+  - `Execute_ThrowsNotImplementedExceptionPointingToCoreApi`: メッセージに「段落番号」「ParagraphNumberCore.Generate」「Phase 0」を含むことを検証
+
+各テストは static state の偶数回トグルで Test Order 非依存。
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ 成功! - 失敗: 0 / 合格: 60 / スキップ: 0 / 合計: 60 (71 ms)
+```
+
+### Phase 0 テストカバレッジ (戦略 §9.1 比)
+| 項目 | 戦略目標 | 現状 |
+|---|---|---|
+| L1 Core 行カバレッジ | 70% | 推定 80%+（CharConvert / ParagraphNumber / A1Save Core はほぼ全行）|
+| L1 分岐カバレッジ | 60% | 推定 70%+（境界値・null・例外系を網羅）|
+| L1 全テスト数 | — | **60 件全緑** |
+| L2 機能カバレッジ | — (Phase 0 対象外) | — |
+| 手動スモーク | チェックリストあり | §4.2 を Session 8 統合テストで実行予定 |
+
+### 戦略文書遵守の確認
+- ✅ Phase 0 = L1 + 手動チェックリスト方針を維持 (L2 は Phase 1 へ)
+- ✅ §8.3 アンチパターン回避 — `Excel.Application` ラッパ自作モックは作っていない
+- ✅ 機能スケルトンの契約 (NotImplementedException + 識別可能なメッセージ) を L1 で検証
+- ⚠️ Note: Skeleton Command の Excel COM 部分は L1 ではテスト不能 (戦略 §1 設計原則「Command で書けることは L3 に書かない」を裏返すと、本実装後は L2 でカバー)
+
+### 次回の課題 (Day 4 / Session 5)
+- 上記 Day 3 セクション末尾と統合: F-MVP-04 十字カーソル本実装 (Q-009 確認後)
+- Phase 1 スプリント 1 で `IExcelApplicationProvider` 導入 (Q-T02) → L2 統合テスト着手
 
 
 ### 今日の目標

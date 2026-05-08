@@ -112,6 +112,7 @@ src/RelaxToolsNext/bin/Debug/net8.0-windows/publish/RelaxToolsNext-AddIn64-packe
 - 例外は具体的な型で投げる（`InvalidOperationException` / `ArgumentException` 等）
 - `MessageBox` は Command レイヤのみで使用、Core では使わない（テスタビリティ）
 - Excel COM オブジェクトは using/try-finally で `Marshal.ReleaseComObject` に頼らず GC 任せ（Excel-DNA 推奨）
+- **Command は `Excel.Application` を引数または DI で受ける**（Phase 1 で `IExcelApplicationProvider` 経由に移行、ADR-009 / L2 統合テスト駆動可能化のため）。Phase 0 では `ExcelDnaUtil.Application` 直参照可
 
 ## Phase 0 撤退判定基準（要件定義 §14.2）
 

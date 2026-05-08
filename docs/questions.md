@@ -91,6 +91,57 @@
 - 撤回コスト: 低（関数追加のみ）
 - 期限: Phase 1 開始時
 
+### Q-T01: CI で Excel 365 をどう調達するか（L2 統合テスト用）
+
+- 状況: ADR-009 で Phase 1 から L2 統合テストを CI で回す方針。GitHub-hosted `windows-latest` には Excel が同梱されないため、(a) Office Deployment Tool で 365 を都度インストール、(b) セルフホストランナー（自宅 PC）+ 既存 365、(c) Azure VM (B2s) + Office 365 Business のいずれか
+- 仮置きの選択肢: **(b) Phase 1 はセルフホストランナー**。Phase 3 商用配布開始時点で Azure VM 化を再評価
+- 撤回コスト: 高（CI 設定とランナー登録の入れ替えが発生、ただし Phase 3 移行時にどのみち再設計予定）
+- 期限: Phase 1 スプリント 1（L2 基盤構築時）
+
+### Q-T02: `IExcelApplicationProvider` 注入リファクタの実施タイミング
+
+- 状況: 現状 `A1SaveCommand.Execute()` は内部で `ExcelDnaUtil.Application` を取得しており、L2 テストから駆動できない。ADR-009 / テスト戦略 §5.4 では Phase 1 スプリント 1 で `IExcelApplicationProvider` 注入に変更する想定
+- 仮置きの選択肢: **Phase 1 スプリント 1 の最初のタスクに固定**。Phase 0 ではリファクタしない（撤退判定の動作優先）
+- 撤回コスト: 中（既存 5 Command の引数変更 + DI コンテナ要否の判断）
+- 期限: Phase 1 着手時
+
+### Q-T03: L3 UI E2E テストを nightly に入れるか
+
+- 状況: ADR-009 で L3 は Phase 2 から / Pro 主要 5 機能のみ。実行頻度を nightly にするか「リリース前のみ」にするか未確定
+- 仮置きの選択肢: **リリース前のみ**（壊れやすさによる開発体験悪化を避ける）。Phase 2 の安定状況で nightly 化を再評価
+- 撤回コスト: 低（GitHub Actions の `on:` トリガー変更のみ）
+- 期限: Phase 2 着手時
+
+### Q-T04: パフォーマンステスト (§7.1) を L2 に含めるか別ジョブにするか
+
+- 状況: 50 シート 1 秒以内などの非機能要件を、通常の L2 テストと同一プロジェクトに `Stopwatch` で混ぜるか、`BenchmarkDotNet` で別ジョブ化するか
+- 仮置きの選択肢: **L2 に `Stopwatch` で混ぜる**（テスト戦略 §5.4 のサンプル方針）。CI runner の性能ばらつきが顕著になったら Phase 2 で BenchmarkDotNet 別ジョブ化
+- 撤回コスト: 中（移行時にケース書き換え発生）
+- 期限: Phase 1 L2 基盤構築時
+
+### Q-T05: Excel 互換性マトリクス検証の自動化（2016 / 2019 / 2021 / 365 × x86 / x64）
+
+- 状況: §7.5 で Excel 2016〜365 + x86/x64 サポート要件。手動検証 vs Azure VM ファームのいずれかで担保が必要
+- 仮置きの選択肢: **Phase 1 はリリース前手動検証のみ**（バージョンごとに開発者が VM で確認）。Phase 4 AppSource 出展時点で Azure VM ファーム化を再検討
+- 撤回コスト: 高（VM ファーム構築は工数大）
+- 期限: Phase 4 開始時 or 互換性バグの市場報告が出た時点
+
+### Q-T06: L2 統合テスト Interop の NuGet 選定（`ExcelDna.Interop` vs `Microsoft.Office.Interop.Excel` + `EmbedInteropTypes=true`）
+
+- 状況: ADR-009 §659 は L2 namespace を `Microsoft.Office.Interop.Excel` と決定、§727 (Negative) で `EmbedInteropTypes=true` 必要と記載。テスト戦略 §5.2 csproj 雛形は `ExcelDna.Interop`（types を internalize 済）を採用しており、両者は **mitigation 効果は等価** だが入手手段が異なる
+- 仮置きの選択肢: **`ExcelDna.Interop` 採用**（ExcelDna が Microsoft 公式 PIA を再パッケージ済、`EmbedInteropTypes` 設定が package 側で吸収される、ADR-009 §727 と等価）。手動 COMReference + `EmbedInteropTypes=true` ではなく package 1 行で済む簡便さを優先
+- 撤回コスト: 低（csproj 1 行差し替え）。実装後の置換は中（参照範囲が広がっていれば）
+- 期限: Phase 1 L2 プロジェクト雛形作成時（最初の L2 テスト着地直前）
+- 関連: `review/0508_1356_codex.md` Finding 2、`docs/feature/relaxtools-テスト戦略.md` §2 / §5.2 / §10.1
+
+### Q-T07: L3 UI E2E ツール `WinAppDriver` vs `FlaUI` の Phase 2 再評価
+
+- 状況: ADR-009 §660 は L3 ツールを `WinAppDriver + Appium.WebDriver` で Accepted。WinAppDriver は v1.2.1（2018）以降公式更新が事実上停止、FlaUI（OSS、保守活発）が代替候補。テスト戦略 §6.1 v1.0 では FlaUI を「本プロジェクト推奨」と書き ADR-009 を実質上書きしていたため、v1.1 で「Phase 2 着手時の再評価候補」に修正
+- 仮置きの選択肢: **ADR-009 維持（WinAppDriver）**。Phase 2 着手時に WinAppDriver の保守状況・Excel 2019/365 リボン UIA 安定性・self-hosted ランナーでのサーバプロセス管理コスト・C# 単一スタック合致度を再評価し、切替が妥当なら ADR-010 で ADR-009 を Supersede
+- 撤回コスト: 中（Phase 2 開始後にツール切替は L3 全テスト書き直し ≈ 数日工数）
+- 期限: Phase 2 着手時（2026-Q4 想定）
+- 関連: `review/0508_1356_codex.md` Finding 5、`docs/feature/relaxtools-テスト戦略.md` §6.1 / §10.1 / 付録 B、ADR-009
+
 ---
 
 ## 解決済み
