@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 
 namespace RelaxToolsNext.Features.ParagraphNumber;
 
@@ -8,6 +9,29 @@ namespace RelaxToolsNext.Features.ParagraphNumber;
 /// </summary>
 public static class ParagraphNumberCore
 {
+    /// <summary>
+    /// 既存セルテキスト先頭の段落番号パターン (`^\d+(\.\d+)*\s*`) を取り除いた残り部分を返す。
+    /// 段落番号の再付与時に「番号部分だけ更新する」ために使う。
+    /// </summary>
+    public static string StripExistingNumber(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return Regex.Replace(text, @"^\d+(?:\.\d+)*\s*", "");
+    }
+
+    /// <summary>
+    /// 段落番号と元テキストを結合して 1 行の最終テキストを組み立てる。
+    /// 元テキストに既存の段落番号があれば <see cref="StripExistingNumber"/> で剥がしてから結合する (idempotent)。
+    /// </summary>
+    public static string FormatRow(string number, string text)
+    {
+        ArgumentNullException.ThrowIfNull(number);
+        ArgumentNullException.ThrowIfNull(text);
+
+        var stripped = StripExistingNumber(text);
+        return string.IsNullOrEmpty(stripped) ? number : $"{number} {stripped}";
+    }
+
     /// <summary>
     /// 各行の階層レベル (1 始まり) から、対応する段落番号文字列を生成する。
     ///

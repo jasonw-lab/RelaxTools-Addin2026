@@ -6,13 +6,13 @@
 
 | 項目 | 値 |
 |---|---|
-| 累計時間 | 約 12h / 80h（15.0%） |
-| 完成機能 (Core) | 5 / 7（CharConvert / ParagraphNumber / LicenseService / CrossCursor / **Hanko** Core 完成 + **86 テスト緑**） |
-| 完成機能 (Excel COM 含む E2E) | 4 / 7（A1Save / CharConvert 6 モード / CrossCursor / **Hanko** = Excel 適用完了、実機検証残） |
-| スケルトン配置 | 7 / 7（リボン UI 11 ボタン、Skeleton 残 = ParagraphNumber Command） |
-| 解決済 Q | Q-003 / Q-004 / Q-005 / Q-009 |
+| 累計時間 | 約 13.5h / 80h（16.875%） |
+| 完成機能 (Core) | 5 / 7（CharConvert / **ParagraphNumber 強化** / LicenseService / CrossCursor / Hanko Core 完成 + **105 テスト緑**） |
+| 完成機能 (Excel COM 含む E2E) | **5 / 7**（A1Save / CharConvert / CrossCursor / Hanko / **ParagraphNumber** = Excel 適用完了、実機検証残） |
+| スケルトン配置 | 7 / 7（リボン UI 11 ボタン、**Skeleton 0**） |
+| 解決済 Q | Q-003 / Q-004 / Q-005 / Q-009 / **Q-013** |
 | 新規 Q | Q-010 / Q-011 / Q-012 — すべて Phase 1 deferred |
-| ペース判定 | 前倒し（M0+M1+Session 4+5+6 を 12h で達成、計画値 57h 比 45h 前倒し） |
+| ペース判定 | 前倒し（Session 7 完了相当 を 13.5h で達成、計画値 65h 比 51.5h 前倒し） |
 
 ---
 
@@ -347,6 +347,89 @@ dotnet test RelaxTools.sln -c Debug --nologo
   - Command 側で選択範囲のセルから階層レベルを抽出 → Core 呼出 → 結果書き戻し
   - 階層レベルの抽出方法は仕様確認要（インデント数？ 列指定？）→ Q-013 候補
 - F-MVP-07 ライセンス基盤の Phase 1 拡張ポイント整理（Roslyn Analyzer 連携）
+
+---
+
+## 2026-05-08 (Day 6 / Session 7 完成 [F-MVP-06]) — 約 1.5h
+
+### 今日の目標
+Session 6 を develop に merge してから、Session 7「F-MVP-06 段落番号 Excel 適用部」を Q-013 (`Range.IndentLevel + 1` ベース) で即解決しつつ実装する。
+
+### やったこと
+
+#### Session 6 を develop に merge
+- `--no-ff` で `4769422` を develop に統合 → merge commit `3db1758`
+- develop 上で 86 件全緑、`feat/session6-hanko` をローカル + リモートから削除
+
+#### Q-013 即解決（仮置きをそのまま採用）
+仕様候補を 3 つ評価:
+- (a) `Range.IndentLevel` ベース → 採用
+- (b) リボンドロップダウンで level 指定 → UI 追加が必要、Phase 1 へ
+- (c) 隣接列で level 入力 → データ構造前提、UX 悪い
+
+(a) を選んだ理由:
+- Excel ネイティブのインデント機能と直感的に対応
+- UI 変更なしで複数 level 行を 1 回の操作で扱える
+- 既存ブックがインデント未使用ならフラット番号として動作 (実害なし)
+
+#### F-MVP-06 ParagraphNumber Command 実装
+
+`ParagraphNumberCore.cs` 拡張:
+- `StripExistingNumber(string)`: 先頭 `^\d+(\.\d+)*\s*` パターンを除去
+- `FormatRow(number, text)`: 既存番号を剥がしてから新番号を結合 → idempotent
+
+`ParagraphNumberCommand.cs` 置換:
+- NotImplementedException → 実 Excel COM 統合
+- 各行の `cell.IndentLevel + 1` を level として `ParagraphNumberCore.Generate` に渡す
+- 結果を `FormatRow` で組み立てて選択範囲の最初の列に書き戻し
+- `app.ScreenUpdating = false` で高速化、`try/finally` で復元
+
+副次効果として **Q-010 (アンドゥ) の部分対応**: idempotent なので再実行しても破綻しない（厳密なアンドゥではないが実用上の救済）。
+
+#### テスト追加 (86 → 105, +19 net)
+- `ParagraphNumberCoreTests.cs` に追加:
+  - `StripExistingNumber_HandlesVariousPrefixes` Theory 10 ケース（番号有/無、深い階層、複数スペース、先頭スペース保護）
+  - `StripExistingNumber_NullInput_ThrowsArgumentNullException`
+  - `FormatRow_CombinesNumberAndStrippedText` Theory 5 ケース（通常、空、番号のみ）
+  - `FormatRow_Idempotent_ReExecutionGivesSameResult`
+  - `FormatRow_DifferentLevel_StripsAndReNumbers` (number 差し替え動作)
+  - `FormatRow_NullNumber_ThrowsArgumentNullException`
+  - `FormatRow_NullText_ThrowsArgumentNullException`
+- `ParagraphNumberCommandTests.cs` 削除 (NotImpl 契約が無効化)
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ 成功! - 失敗: 0 / 合格: 105 / スキップ: 0 / 合計: 105 (516 ms)
+```
+
+差分: +20 (Core 機能追加) - 1 (Skeleton Command) = **+19 件 / 86 → 105**
+
+### 静的レビュー (自己)
+- ✅ Command/Core 分離維持 — `StripExistingNumber` / `FormatRow` も Pure。Excel COM は Command のみ
+- ✅ idempotent 設計 — 同じセル範囲で複数回実行しても番号が二重化しない
+- ✅ Q-013 を 即解決 — 仮置き選択肢の妥当性が「インデント直感性 / UI 不要 / 既存破綻なし」で確認済
+- ✅ 副次効果でアンドゥ問題（Q-010）の実害が大幅に軽減（Phase 1 で OnUndo 完全対応）
+- ⚠️ Note: 大量行（10,000+）でセル毎の Value2 set はパフォーマンス課題になり得る。要件 §7.1 の 100,000 行 10 秒以内には届かない可能性 → Phase 1 で配列一括書き込みに変更
+
+### 詰まった点 / 学び
+- `Excel.Range.IndentLevel` は **0 始まり**（インデント無し = 0）。Core は 1 始まりなので `+1` で変換
+- Selection が複数列に渡る場合、`Cells[i, 1]` で「第 1 列の i 行目」を取得（行ベースで処理）
+- `StripExistingNumber` の正規表現 `^\d+(?:\.\d+)*\s*` は `?:` で非キャプチャ化（必須ではないが性能微改善）
+
+### Phase 0 残作業
+- **F-MVP-07 ライセンス基盤の Phase 1 拡張ポイント整理** (Session 7 残タスク、Phase 1 計画文書として補足)
+- **Session 8 統合テスト + 撤退判定** (テスト戦略 §4.2 手動チェックリスト全件 Excel 実機実行)
+- A1Save / CharConvert / CrossCursor / Hanko / ParagraphNumber の Excel 実機検証 (Session 8 へ集約)
+
+### 次回の課題 (Day 7 / Session 8)
+- 統合テスト用ブック作成 (50 シート, 各機能シナリオ用)
+- 手動スモークテスト戦略 §4.2 / §4.3 の全項目チェック
+- 撤退判定マトリクス適用 → 続行 / 撤退 の意思決定
+- `docs/06_progress.md` に Phase 0 総括を記載
 
 
 ### 今日の目標

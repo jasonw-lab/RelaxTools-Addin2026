@@ -178,11 +178,12 @@
 | Task | 状態 | 備考 |
 |---|---|---|
 | `ParagraphNumberCore.Generate(levels)` | `[x]` | xUnit 9 ケース緑、深い階層 / 戻り / 0 始まりエッジ含む |
-| `ParagraphNumberCommand`（Excel 適用部） | `[ ]` | 選択範囲のセルから階層レベルを抽出（インデント判定 or 列指定）→ Core → 結果書き戻し |
-| 階層レベル 1〜5 のリボン選択 | `[ ]` | ドロップダウンまたは追加ボタン |
-| 目次自動作成（別ボタン） | `[ ]` | プロンプト集仕様の「全シート走査して目次シート生成、ハイパーリンク付き」 |
-| 章番号の追従（後挿入で再採番） | `[ ]` | Phase 0 では手動再実行で代替、Phase 1 で自動化検討 |
-| Excel 実機検証 | `[ ]` | — |
+| `ParagraphNumberCore.StripExistingNumber` / `FormatRow` 追加 | `[x]` | **Day 6 で追加** (idempotent 化のため)。Theory 15 + Fact 5 = 20 件緑 |
+| `ParagraphNumberCommand`（Excel 適用部） | `[x]` | **Day 6 完成**: Q-013 解決方針 = `Range.IndentLevel + 1` ベース、Core 経由で番号生成 → FormatRow で結合 |
+| 階層レベル 1〜5 のリボン選択 | `[~]` | **Q-011 と統合 Phase 1 へ deferred**（インデントベースなのでドロップダウン不要） |
+| 目次自動作成（別ボタン） | `[ ]` | Phase 1 で別 Command として実装（機能比較表 F1-04） |
+| 章番号の追従（後挿入で再採番） | `[~]` | 手動再実行 + idempotent FormatRow で実用上は対応済 |
+| Excel 実機検証 | `[ ]` | **未実施** — Session 8 統合テストへ繰越 |
 
 ### F-MVP-07 ライセンス認証（既に実装済 → 設計レビューのみ）
 
@@ -218,7 +219,7 @@
 
 ---
 
-## サマリ（2026-05-08 Day 5 / Session 6 完成時点）
+## サマリ（2026-05-08 Day 6 / Session 7 [F-MVP-06] 完成時点）
 
 | Session | 状態 | 完了率（タスク数ベース） |
 |---|---|---|
@@ -228,12 +229,12 @@
 | Session 3 | `[~]` | 5/7（実機検証 + 進捗ログ独立記載残） |
 | Session 4 | `[x]` | 9/9（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
 | Session 5 | `[x]` | 8/8（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
-| **Session 6** | **`[x]`** | **8/8（Code 完）** + 実機検証 1 件 Session 8 へ繰越 |
-| Session 7 | `[~]` | 4/13（F-MVP-07 完了、F-MVP-06 Excel 適用残） |
-| Session 8 | `[ ]` | 0/7 |
+| Session 6 | `[x]` | 8/8（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
+| **Session 7** | **`[x]` (F-MVP-06)** | **F-MVP-06: 7/7 + F-MVP-07: 4/4** = 11/13。Phase 1 拡張ポイント整理だけ残 |
+| Session 8 | `[ ]` | 0/7（次セッション） |
 
-**累計時間**: 12h / 80h（15.0%）
-**完成 Code（実機未検証含む）**: 4 機能（F-MVP-01, 02, 03 ASCII, 07）
+**累計時間**: 13.5h / 80h（16.875%）
+**完成 Code（実機未検証含む）**: **6 機能 (F-MVP-01〜07 全て)** ※実機検証のみ Session 8 で実施
 
 ## 次に着手すべき Session
 
