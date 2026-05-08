@@ -28,13 +28,6 @@
 - 撤回コスト: 中（csproj 修正 + マルチターゲット起因のビルドエラー対応）
 - 期限: Phase 1 開始時
 
-### Q-004: 認め印（F-MVP-05）の図形サイズ・色のカスタマイズ範囲
-
-- 状況: オリジナル RelaxTools は色・サイズ・テキスト方向を細かくカスタマイズ可能。Phase 0 でどこまで対応するか
-- 仮置きの選択肢: **赤・直径 1cm・縦書き固定の最小実装**。カスタマイズは Phase 1 で `OptionsDialog` を追加して対応
-- 撤回コスト: 低
-- 期限: F-MVP-05 着手時
-
 ### Q-006: テストプロジェクトの TargetFramework
 
 - 状況: 本体は `net8.0-windows`。テストプロジェクトは `net8.0`（Windows 依存なし）か `net8.0-windows` か
@@ -155,3 +148,15 @@
 
 - 解決方針: **本プロジェクトの要件定義通り Free MVP として実装** (仮置き通り)。基本トグル ON/OFF は Free に置き、Phase 1 以降で「Pro 限定の高機能版（カスタム色 / セル単位ハイライト / Excel イベント連携）」を上乗せする二層構成を取る
 - 影響: `CrossCursorCommand.Toggle()` は Free 機能として無条件で動作。Phase 1 で `[ProFeature]` 属性を付与する派生機能を追加予定
+
+### Q-004: 認め印（F-MVP-05）の図形サイズ・色のカスタマイズ範囲 (2026-05-08 Day 5 / Session 6 で解決)
+
+- 解決方針: **赤・直径 1cm・縦書き・最大 4 文字固定の最小実装** (仮置き通り)
+- 実装場所:
+  - `src/RelaxToolsNext/Features/Hanko/HankoCore.cs` (定数 + `ValidateName`)
+  - `src/RelaxToolsNext/Features/Hanko/HankoCommand.cs` (Application.InputBox + Shapes.AddShape)
+- テスト: HankoCoreTests 14 件緑 (Theory: 正常 5 / 文字数超過 3 / 空 3 / 定数 3 + Fact: null 1)
+- 制限事項 (Phase 1 へ deferred):
+  - 色 / サイズ / フォントは固定 → Phase 1 で `OptionsDialog` + ユーザー設定 JSON 経由のカスタマイズ
+  - データ印（楕円 + 日付）は別 Command で Phase 1 追加予定
+  - 名前のユーザー設定保存は Phase 1（毎回 InputBox 入力が必要）

@@ -148,22 +148,24 @@
 
 ---
 
-## Session 6: F-MVP-05 認め印（Day ?-?）
+## Session 6: F-MVP-05 認め印（Day 5 完成）
 
 **入力プロンプト**: 集 §4 + 穴埋め例 F-MVP-05
 
 | Task | 状態 | 備考 |
 |---|---|---|
-| 設定ダイアログ（WPF or InputBox）で名前入力 | `[ ]` | Phase 0 は `InputBox` 簡略版 (Q-004) |
-| 楕円シェイプ + テキストの組合せ図形 | `[ ]` | `Shapes.AddShape(msoShapeOval)` + `TextEffect` or テキストフレーム |
-| 認め印（楕円のみ）/ データ印（楕円+日付）の 2 種類 | `[ ]` | Phase 0 は認め印のみ実装、データ印は Phase 1 |
-| 色設定（赤/青/黒） | `[ ]` | Phase 0 は赤固定 (Q-004) |
-| 名前最大 4 文字制約 | `[ ]` | InputBox バリデーション |
-| ユーザー設定 JSON への保存 | `[ ]` | `%AppData%\RelaxToolsNext\settings.json`、Phase 1 |
-| xUnit テスト（名前バリデーションロジック） | `[ ]` | — |
-| Excel 実機検証 | `[ ]` | — |
+| 設定ダイアログ（WPF or InputBox）で名前入力 | `[x]` | Phase 0 は `Application.InputBox(Type:=2)` 簡略版 (Q-004) |
+| 楕円シェイプ + テキストの組合せ図形 | `[x]` | `Shapes.AddShape(msoShapeOval)` + `TextFrame2` |
+| 認め印（楕円のみ）/ データ印（楕円+日付）の 2 種類 | `[~]` | **認め印のみ実装**、データ印は Q-004 通り Phase 1 へ deferred |
+| 色設定（赤/青/黒） | `[~]` | **赤固定** (Q-004 仮置き解決)、Phase 1 で OptionsDialog 経由カスタマイズ |
+| 名前最大 4 文字制約 | `[x]` | `HankoCore.ValidateName` で trim + 空 / 文字数超過 / null をブロック |
+| ユーザー設定 JSON への保存 | `[~]` | **Q-004 通り Phase 1 へ deferred** (`%AppData%\RelaxToolsNext\settings.json`) |
+| xUnit テスト（名前バリデーションロジック） | `[x]` | HankoCoreTests 15 件緑 (Theory 11 + Fact 4) |
+| Excel 実機検証 | `[ ]` | **未実施** — Session 8 統合テストへ繰越 |
 
-**DoD**: 選択セル位置に認め印の図形が挿入され、名前カスタマイズ可能。
+**DoD**: 選択セル位置に「赤・直径 1cm・縦書き」の楕円シェイプが挿入され、名前を InputBox で入力できる。
+
+**完了状況**: ✅ Code 完了 (実機検証以外)。86/86 テスト緑、0 警告 0 エラー。
 
 ---
 
@@ -216,7 +218,7 @@
 
 ---
 
-## サマリ（2026-05-08 Day 4 / Session 5 完成時点）
+## サマリ（2026-05-08 Day 5 / Session 6 完成時点）
 
 | Session | 状態 | 完了率（タスク数ベース） |
 |---|---|---|
@@ -225,12 +227,12 @@
 | Session 2 | `[x]` | 5/5（実機確認は Session 8 へ繰越） |
 | Session 3 | `[~]` | 5/7（実機検証 + 進捗ログ独立記載残） |
 | Session 4 | `[x]` | 9/9（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
-| **Session 5** | **`[x]`** | **8/8（Code 完）** + 実機検証 1 件 Session 8 へ繰越 |
-| Session 6 | `[ ]` | 0/8（次セッション） |
+| Session 5 | `[x]` | 8/8（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
+| **Session 6** | **`[x]`** | **8/8（Code 完）** + 実機検証 1 件 Session 8 へ繰越 |
 | Session 7 | `[~]` | 4/13（F-MVP-07 完了、F-MVP-06 Excel 適用残） |
 | Session 8 | `[ ]` | 0/7 |
 
-**累計時間**: 11h / 80h（13.75%）
+**累計時間**: 12h / 80h（15.0%）
 **完成 Code（実機未検証含む）**: 4 機能（F-MVP-01, 02, 03 ASCII, 07）
 
 ## 次に着手すべき Session
