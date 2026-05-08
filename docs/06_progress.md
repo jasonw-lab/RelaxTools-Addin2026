@@ -6,13 +6,13 @@
 
 | 項目 | 値 |
 |---|---|
-| 累計時間 | 約 9.5h / 80h（11.9%） |
-| 完成機能 (Core) | 3 / 7（CharConvert 6 モード完成・ParagraphNumber・LicenseService 実装済 + **60 テスト緑**） |
-| 完成機能 (Excel COM 含む E2E) | 2 / 7（A1Save / CharConvert 6 モード = 数式セル除外含めて Excel 適用完了、実機検証残） |
-| スケルトン配置 | 7 / 7（全機能のクラス骨組み + **3 Skeleton Command 契約テスト追加**、リボン UI に 11 ボタン） |
-| 解決済 Q | Q-003 (Hiragana/Katakana 自前実装で解決) |
-| 新規 Q | Q-010 (Undo)、Q-011 (Dropdown)、Q-012 (半角カナ) — すべて Phase 1 deferred |
-| ペース判定 | 前倒し（M0+M1+Session 4 を 9.5h で達成、計画値 27.5h 比 18h 前倒し） |
+| 累計時間 | 約 11h / 80h（13.75%） |
+| 完成機能 (Core) | 4 / 7（CharConvert / ParagraphNumber / LicenseService / **CrossCursor** Core 完成 + **72 テスト緑**） |
+| 完成機能 (Excel COM 含む E2E) | 3 / 7（A1Save / CharConvert 6 モード / **CrossCursor** = Excel 適用完了、実機検証残） |
+| スケルトン配置 | 7 / 7（リボン UI 11 ボタン、Skeleton 残 = Hanko / ParagraphNumber Command） |
+| 解決済 Q | Q-003 / Q-005 / Q-009 |
+| 新規 Q | Q-010 / Q-011 / Q-012 — すべて Phase 1 deferred |
+| ペース判定 | 前倒し（M0+M1+Session 4+5 を 11h で達成、計画値 41h 比 30h 前倒し） |
 
 ---
 
@@ -210,6 +210,77 @@ dotnet test RelaxTools.sln -c Debug --nologo
 ### 次回の課題 (Day 4 / Session 5)
 - 上記 Day 3 セクション末尾と統合: F-MVP-04 十字カーソル本実装 (Q-009 確認後)
 - Phase 1 スプリント 1 で `IExcelApplicationProvider` 導入 (Q-T02) → L2 統合テスト着手
+
+---
+
+## 2026-05-08 (Day 4 / Session 5 完成) — 約 1.5h
+
+### 今日の目標
+develop へのスタック PR 統合（5 commit / 4 branch を `--no-ff` で 1 件の merge commit に集約） + Session 5「F-MVP-04 十字カーソル」の本実装（Q-005 / Q-009 解決）。
+
+### やったこと
+
+#### スタック PR の develop への統合
+- 4 feature branch (`phase0-mvp-skeleton` / `phase0-mvp-tasks` / `session4-charconvert-completion` / `phase0-additional-l1-tests`) を `--no-ff` で develop に merge
+- merge commit: `549421d`、6 commit を 1 つの「Phase 0 setup + Sessions 1-4 + ADR-009 test strategy adoption」として統合
+- merge 後の develop で build 0 警告 0 エラー、test 60 件全緑を確認
+- 4 feature branch をローカル + リモートから削除（fully merged のため安全）
+
+> `gh` CLI 未インストールのため、ユーザーの「PR 作成、マージする」明示指示に従い `--no-ff` ローカル merge を実施。CLAUDE.md「develop 直 commit 禁止」の例外運用。
+
+#### F-MVP-04 十字カーソル 実装 (Q-005 / Q-009 解決)
+
+新設 / 置換ファイル:
+- `src/RelaxToolsNext/Features/CrossCursor/CrossCursorCore.cs` (新): 数式定数 (`=ROW()=CELL("row")` / `=COLUMN()=CELL("col")`)、ハイライト色 OLE 0xCCFFFF、自機能 CF 判定 (`IsOurFormula`)
+- `src/RelaxToolsNext/Features/CrossCursor/CrossCursorState.cs` (新): ブック単位の ON/OFF 状態保持 (Dictionary ベース、テスト可能)
+- `src/RelaxToolsNext/Features/CrossCursor/CrossCursorCommand.cs` (置換): NotImplementedException スケルトンを **実 Excel COM 統合** に置換。`Toggle()` で:
+  - State.Toggle(workbook.Name) で状態反転
+  - ON: `ws.Cells.FormatConditions.Add(xlExpression, ...)` で 2 つの CF を追加し `Interior.Color` を設定
+  - OFF: 既存 FormatConditions を末尾から走査し `IsOurFormula` で識別された CF のみ削除（既存 CF は破壊しない）
+
+#### Q-005 解決
+仮置きの (a) 条件付き書式 案を採用。代替案 (b) SelectionChange イベント / (c) Shape オーバーレイは却下（Phase 0 工数内で完成困難）。
+
+#### Q-009 解決
+仮置きの「Free MVP として実装」を採用。Phase 1 で Pro 限定の高機能版（カスタム色 / セル単位ハイライト / イベント連動）を上乗せする二層構成を予約。
+
+#### テスト追加 (60 → 72)
+新設:
+- `tests/RelaxToolsNext.Tests/Features/CrossCursor/CrossCursorCoreTests.cs` (9 件): 数式定数、ハイライト色、`IsOurFormula` Theory 6 ケース（大小文字非依存、空 / null）
+- `tests/RelaxToolsNext.Tests/Features/CrossCursor/CrossCursorStateTests.cs` (5 件): Toggle 初期 / 2 回 / ブック分離 / 未登録キー / 2 ブック交互
+
+削除:
+- `tests/RelaxToolsNext.Tests/Features/CrossCursor/CrossCursorCommandTests.cs` (旧 Skeleton 契約 2 件): NotImpl 契約は無効化されたため削除。Command は L1 でテスト不可（Phase 1 で L2 統合テストへ）
+
+### build / test 結果
+```
+dotnet build RelaxTools.sln -c Debug
+→ ビルドに成功しました。0 個の警告 / 0 エラー
+
+dotnet test RelaxTools.sln -c Debug --nologo
+→ 成功! - 失敗: 0 / 合格: 72 / スキップ: 0 / 合計: 72 (490 ms)
+```
+
+差分: +14 (Core 9 + State 5) - 2 (Skeleton Command) = **+12 件 / 60 → 72**。
+
+### 静的レビュー (自己)
+- ✅ Command/Core 分離規約遵守 — Core / State は Excel COM 非依存
+- ✅ State クラスを分離したことで状態管理がテスト可能に（Phase 0 では `static` 単一インスタンスとして使用、Phase 1 で DI 化予定）
+- ✅ ADR-009 整合 — Command レイヤは L1 でテストせず Phase 1 L2 へ移行
+- ✅ 既存 CF 破壊なし — `IsOurFormula` で判別し、自機能が追加した CF のみ削除
+- ⚠️ Note: SelectionChange 連動は未実装 (要件 §F-MVP-04 仕様の一部)。Phase 1 で Q-T02 と統合実装予定。Phase 0 撤退判定の DoD（roadmap §F-MVP-04）には影響しない（DoD は「トグル ON/OFF」と「OFF 後の復元」のみ）
+
+### 詰まった点 / 学び
+- `FormatConditions.Add` の戻り値は `object` で、`(Excel.FormatCondition)` キャストが必要
+- `Interior.Color` は OLE color (BGR) なので #FFFFCC = 0xCCFFFF（注: WinForms / WPF の RGB 順とは逆順）
+- スタック PR の `--no-ff` merge は履歴がツリー構造になるが、`git log --first-parent` で main line を辿れる
+
+### 次回の課題 (Day 5 / Session 6)
+- F-MVP-05 認め印 実装 (Q-004: Phase 0 は赤・直径 1cm・縦書き固定の最小構成)
+  - InputBox で名前取得
+  - `Excel.Shapes.AddShape(msoShapeOval)` + テキストフレーム
+  - 楕円シェイプの色 / サイズ / 位置設定
+- Phase 1 着手前に Q-T02 (`IExcelApplicationProvider`) の方針確定
 
 
 ### 今日の目標

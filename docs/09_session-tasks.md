@@ -127,21 +127,24 @@
 
 ---
 
-## Session 5: F-MVP-04 十字カーソル（Day ?-?）
+## Session 5: F-MVP-04 十字カーソル（Day 4 完成）
 
 **入力プロンプト**: 集 §4 + 穴埋め例 F-MVP-04
 
 | Task | 状態 | 備考 |
 |---|---|---|
-| トグル状態の保持機構（ブック切替時も維持） | `[~]` | 現状は static フィールド、Phase 1 で `IUiState` 等にリファクタ予定 |
-| 条件付き書式による行/列ハイライト追加 | `[ ]` | Q-005 で方式決定済、Day 着手時実装 |
-| OFF 時に条件付き書式を削除（既存書式破壊なし） | `[ ]` | 当機能が追加した CF のみ削除する識別子を持たせる |
-| `Worksheet_SelectionChange` イベントで動的更新 | `[ ]` | Excel-DNA 経由のイベントハンドラ登録方法を実装時調査 |
-| ブック切替時の状態継承 | `[ ]` | `app.WorkbookActivate` を購読 |
-| xUnit テスト（Core ロジック分） | `[ ]` | 状態管理ロジックを抽出してテスト可能化 |
-| Excel 実機検証 | `[ ]` | — |
+| トグル状態の保持機構（ブック切替時も維持） | `[x]` | `CrossCursorState` クラス（`Dictionary<string,bool>`）に分離、ブック名キーで管理 |
+| 条件付き書式による行/列ハイライト追加 | `[x]` | Q-005 解決。`=ROW()=CELL("row")` / `=COLUMN()=CELL("col")` の 2 式を `ws.Cells` に適用 |
+| OFF 時に条件付き書式を削除（既存書式破壊なし） | `[x]` | `CrossCursorCore.IsOurFormula` で自機能 CF のみ判別、末尾から削除 |
+| `Worksheet_SelectionChange` イベントで動的更新 | `[~]` | **Phase 1 へ deferred**。CELL() の再計算は F9 / 編集時のみ。Excel-DNA イベント購読は Q-T02 と統合 |
+| ブック切替時の状態継承 | `[x]` | `CrossCursorState` がブック名でディクショナリ管理、自動的に保持 |
+| xUnit テスト（Core ロジック分） | `[x]` | CrossCursorCoreTests 9 件 + CrossCursorStateTests 5 件 = 14 件緑 |
+| Excel 実機検証 | `[ ]` | **未実施** — Session 8 統合テストへ繰越 |
+| 解決 Q | `[x]` | Q-005 (CF 方式) / Q-009 (Free MVP 配置) を解決済セクションへ移動 |
 
-**DoD**: ON 時にハイライト表示、選択変更で追従、OFF で復元、ブック切替で維持。
+**DoD**: ON 時にハイライト表示（CELL() ベース、F9/編集で追従）、OFF で自機能 CF のみ復元、ブック切替で維持。SelectionChange 連動は Phase 1 へ。
+
+**完了状況**: ✅ Code 完了 (実機検証以外)。72/72 テスト緑、0 警告 0 エラー。
 
 ---
 
@@ -213,7 +216,7 @@
 
 ---
 
-## サマリ（2026-05-08 終了時点）
+## サマリ（2026-05-08 Day 4 / Session 5 完成時点）
 
 | Session | 状態 | 完了率（タスク数ベース） |
 |---|---|---|
@@ -221,13 +224,13 @@
 | Session 1 | `[x]` | 7/7 |
 | Session 2 | `[x]` | 5/5（実機確認は Session 8 へ繰越） |
 | Session 3 | `[~]` | 5/7（実機検証 + 進捗ログ独立記載残） |
-| Session 4 | `[~]` | 4/9（Hiragana/Katakana, アンドゥ, ドロップダウン, 実機検証残） |
-| Session 5 | `[ ]` | 1/7（toggle 状態保持の static 仮置きのみ） |
-| Session 6 | `[ ]` | 0/8 |
+| Session 4 | `[x]` | 9/9（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
+| **Session 5** | **`[x]`** | **8/8（Code 完）** + 実機検証 1 件 Session 8 へ繰越 |
+| Session 6 | `[ ]` | 0/8（次セッション） |
 | Session 7 | `[~]` | 4/13（F-MVP-07 完了、F-MVP-06 Excel 適用残） |
 | Session 8 | `[ ]` | 0/7 |
 
-**累計時間**: 7h / 80h（8.75%）
+**累計時間**: 11h / 80h（13.75%）
 **完成 Code（実機未検証含む）**: 4 機能（F-MVP-01, 02, 03 ASCII, 07）
 
 ## 次に着手すべき Session

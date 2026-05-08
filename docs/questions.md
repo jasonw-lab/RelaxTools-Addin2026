@@ -35,13 +35,6 @@
 - 撤回コスト: 低
 - 期限: F-MVP-05 着手時
 
-### Q-005: 十字カーソル（F-MVP-04）の実装手段
-
-- 状況: 候補は (a) 条件付き書式、(b) `Worksheet_SelectionChange` イベントで動的に範囲塗り替え、(c) Shape オーバーレイ。それぞれパフォーマンスとユーザー視認性が異なる
-- 仮置きの選択肢: **(a) 条件付き書式**（最も実装が単純、パフォーマンス影響最小）。トグルで条件付き書式の追加/削除
-- 撤回コスト: 中（実装をやり直す可能性）
-- 期限: F-MVP-04 着手時
-
 ### Q-006: テストプロジェクトの TargetFramework
 
 - 状況: 本体は `net8.0-windows`。テストプロジェクトは `net8.0`（Windows 依存なし）か `net8.0-windows` か
@@ -62,13 +55,6 @@
 - 仮置きの選択肢: **無視（gitignore 追加せず、必要なら次セッションで `launchSettings.json` ごと commit）**
 - 撤回コスト: 低
 - 期限: Phase 1 開始時
-
-### Q-009: 十字カーソル (F-MVP-04 / H-01) の Free / Pro 配置
-
-- 状況: 本プロジェクトの要件定義 §6.2.1 では F-MVP-04 を **Phase 0 MVP（Free 版）**として扱うが、オリジナル解析文書 `../RelaxTools-Addin/docs/original-analysis/03-original-migration-priority.md` の Phase 2 表 #9 では **Pro 候補**としている（理由: 描画性能改善余地が大きい / 大画面 Excel での重宝度）
-- 仮置きの選択肢: **本プロジェクトの要件定義通り Free MVP として実装**。Phase 1 以降で「Pro 限定の高機能版（カスタム色 / セル単位ハイライト / Excel イベント連携）」を上乗せする二層構成を検討
-- 撤回コスト: 中（実装後に Pro 化する場合は機能フラグ追加が必要）
-- 期限: F-MVP-04 着手前（Session 5 開始時）
 
 ### Q-010: F-MVP-03 文字種変換のアンドゥサポート
 
@@ -152,3 +138,20 @@
 - 実装場所: `src/RelaxToolsNext/Features/CharConvert/CharConvertCore.cs` の `ToHiragana` / `ToKatakana`
 - テスト: `tests/RelaxToolsNext.Tests/Features/CharConvert/CharConvertCoreTests.cs` に Theory 16 + Fact 5 を追加
 - 残: 半角カナ対応は Q-012 として分離
+
+### Q-005: 十字カーソル（F-MVP-04）の実装手段 (2026-05-08 Day 4 / Session 5 で解決)
+
+- 解決方針: **(a) 条件付き書式**を採用 (仮置き通り)。`=ROW()=CELL("row")` と `=COLUMN()=CELL("col")` の 2 式をシート全体 (`ws.Cells`) に適用、ハイライト色 #FFFFCC (OLE: 0xCCFFFF)
+- 実装場所:
+  - `src/RelaxToolsNext/Features/CrossCursor/CrossCursorCore.cs` (数式定数 + 自機能 CF 判定)
+  - `src/RelaxToolsNext/Features/CrossCursor/CrossCursorState.cs` (ブック単位状態保持)
+  - `src/RelaxToolsNext/Features/CrossCursor/CrossCursorCommand.cs` (Excel COM 統合)
+- テスト: CrossCursorCoreTests 9 件 + CrossCursorStateTests 5 件 = 計 14 件緑
+- 制限事項:
+  - SelectionChange 連動は未実装（CELL() の再計算は F9 / 編集時のみ）→ Phase 1 で Q-T02 と統合
+  - ブック名キーは重複・リネームに弱い → Phase 1 で `Workbook.FullName` 化
+
+### Q-009: 十字カーソル (F-MVP-04 / H-01) の Free / Pro 配置 (2026-05-08 Day 4 / Session 5 で解決)
+
+- 解決方針: **本プロジェクトの要件定義通り Free MVP として実装** (仮置き通り)。基本トグル ON/OFF は Free に置き、Phase 1 以降で「Pro 限定の高機能版（カスタム色 / セル単位ハイライト / Excel イベント連携）」を上乗せする二層構成を取る
+- 影響: `CrossCursorCommand.Toggle()` は Free 機能として無条件で動作。Phase 1 で `[ProFeature]` 属性を付与する派生機能を追加予定
