@@ -63,8 +63,20 @@
           <button id="btnMergedPasteFx" label="数式ペースト" onAction="OnMergedPasteFormula" screentip="クリップボード TSV を結合保持して数式ペースト"/>
         </group>
 
-        <group id="grpCsvPaste" label="CSV">
+        <group id="grpCsvPaste" label="CSV / 入出力">
           <button id="btnCsvPaste" label="CSVペースト" onAction="OnCsvPaste" screentip="クリップボードの CSV/TSV を選択セル基点に展開"/>
+          <button id="btnCsvRead" label="CSV読込" onAction="OnCsvRead" screentip="CSV/TSV ファイルを文字コード自動判定で新規シートに読込"/>
+          <button id="btnFileList" label="ファイル一覧" onAction="OnFileList" screentip="フォルダ内ファイル一覧を新規シートに出力"/>
+        </group>
+
+        <group id="grpMarkdown" label="Markdown">
+          <button id="btnMdToExcel" label="MD→Excel" onAction="OnMarkdownToExcel" screentip="クリップボードの Markdown テーブルを選択範囲に展開"/>
+          <button id="btnExcelToMd" label="Excel→MD" onAction="OnExcelToMarkdown" screentip="選択範囲を Markdown テーブルとしてクリップボードへ"/>
+        </group>
+
+        <group id="grpBookOps" label="ブック">
+          <button id="btnBookSplit" label="ブック分割" onAction="OnBookSplit" screentip="各シートを別ブックとして指定フォルダに保存"/>
+          <button id="btnBookMerge" label="ブックマージ" onAction="OnBookMerge" screentip="指定フォルダ内の全 .xlsx を 1 ブックに統合"/>
         </group>
 
         <group id="grpSettings" label="設定">

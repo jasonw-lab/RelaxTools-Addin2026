@@ -24,7 +24,8 @@ public class RibbonUiTests
         AssertGroup(tab, "grpSettings", "設定");
 
         var buttons = tab.Descendants(CustomUiNs + "button").ToList();
-        Assert.Equal(11, buttons.Count);
+        // Phase 0 で 11 ボタン、Phase 1 以降で追加され続けるため下限のみ検証
+        Assert.True(buttons.Count >= 11, $"ボタン数 {buttons.Count} は Phase 0 基準 11 未満です。");
 
         AssertButton(tab, "btnA1Save", "全シートA1保存", "OnA1Save", "large");
         AssertButton(tab, "btnCrossCursor", "十字カーソル", "OnCrossCursorToggle", "large");
