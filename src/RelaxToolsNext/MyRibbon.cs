@@ -6,6 +6,7 @@ using RelaxToolsNext.Features.A1Save;
 using RelaxToolsNext.Features.CharConvert;
 using RelaxToolsNext.Features.CrossCursor;
 using RelaxToolsNext.Features.Hanko;
+using RelaxToolsNext.Features.NameCopy;
 using RelaxToolsNext.Features.ParagraphNumber;
 using RelaxToolsNext.License;
 
@@ -57,6 +58,19 @@ public class MyRibbon : ExcelRibbon
     // F-MVP-07
     public void OnShowLicenseInfo(IRibbonControl control)
         => SafeRun(() => new LicenseService().ShowInfo());
+
+    // F1-02 名前コピー (4 variants)
+    public void OnCopyBookName(IRibbonControl control)
+        => SafeRun(() => new NameCopyCommand().Execute(NameCopyMode.BookName));
+
+    public void OnCopyBookFullPath(IRibbonControl control)
+        => SafeRun(() => new NameCopyCommand().Execute(NameCopyMode.BookFullPath));
+
+    public void OnCopyBookFullPathUnc(IRibbonControl control)
+        => SafeRun(() => new NameCopyCommand().Execute(NameCopyMode.BookFullPathUnc));
+
+    public void OnCopySheetList(IRibbonControl control)
+        => SafeRun(() => new NameCopyCommand().Execute(NameCopyMode.SheetList));
 
     private static void SafeRun(Action action)
     {
