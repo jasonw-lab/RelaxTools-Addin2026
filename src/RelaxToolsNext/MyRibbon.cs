@@ -9,12 +9,14 @@ using RelaxToolsNext.Features.CrossCursor;
 using RelaxToolsNext.Features.CsvPaste;
 using RelaxToolsNext.Features.CsvRead;
 using RelaxToolsNext.Features.FileList;
+using RelaxToolsNext.Features.GrepSearch;
 using RelaxToolsNext.Features.Hanko;
 using RelaxToolsNext.Features.Markdown;
 using RelaxToolsNext.Features.MergedCellPaste;
 using RelaxToolsNext.Features.NameCopy;
 using RelaxToolsNext.Features.ParagraphNumber;
 using RelaxToolsNext.Features.RowOps;
+using RelaxToolsNext.Features.SheetDiff;
 using RelaxToolsNext.License;
 
 namespace RelaxToolsNext;
@@ -127,6 +129,14 @@ public class MyRibbon : ExcelRibbon
 
     public void OnBookMerge(IRibbonControl control)
         => SafeRun(() => new BookSplitMergeCommand().Execute(BookSplitMergeMode.Merge));
+
+    // F1-03 拡張検索 (★象徴機能)
+    public void OnGrepSearch(IRibbonControl control)
+        => SafeRun(() => new GrepSearchCommand().Execute());
+
+    // F1-04 シート比較 (★象徴機能、MVP + 品質磨き統合)
+    public void OnSheetDiff(IRibbonControl control)
+        => SafeRun(() => new SheetDiffCommand().Execute());
 
     private static void SafeRun(Action action)
     {

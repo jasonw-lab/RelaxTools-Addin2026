@@ -79,6 +79,11 @@
           <button id="btnBookMerge" label="ブックマージ" onAction="OnBookMerge" screentip="指定フォルダ内の全 .xlsx を 1 ブックに統合"/>
         </group>
 
+        <group id="grpSearchDiff" label="検索 / 比較">
+          <button id="btnGrepSearch" label="拡張検索" size="large" image="Image1" onAction="OnGrepSearch" screentip="正規表現 + シェイプ内テキスト対応の検索 (Phase 1 象徴機能)"/>
+          <button id="btnSheetDiff" label="シート比較" size="large" image="Image1" onAction="OnSheetDiff" screentip="2 シート間のセル差分検出 + HTML レポート (Phase 1 象徴機能)"/>
+        </group>
+
         <group id="grpSettings" label="設定">
           <button id="btnLicense" label="ライセンス情報" onAction="OnShowLicenseInfo"/>
         </group>
