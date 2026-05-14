@@ -251,3 +251,45 @@
 - Session 終了時に `docs/06_progress.md` へサマリ追記
 - 撤退判定は Session 8 のみ、それまでは「ペース判定」として `docs/08_mvp-tasks.md` のサマリで記録
 - Q-XXX が解決したら `docs/questions.md` の「解決済み」セクションへ移動
+
+---
+
+## Phase 1 — Sprint 進行 (β プレビュー、11 Sprint)
+
+> Plan: `C:\Users\wangjw\.claude\plans\jaunty-prancing-pumpkin.md`
+> 進行プラン: `docs/feature/relaxtools-今後進行プラン-v2.2.md` §3
+
+### Sprint / Issue / ブランチ紐付け
+
+| Sprint | 機能 ID | 機能名 | 工数 | 原典忠実度 | Issue | ブランチ予定名 | 状態 |
+|---|---|---|---|---|---|---|---|
+| S01 | F1-02 | 名前コピー | 6h | スコープ | [#2](https://github.com/jasonw-lab/RelaxTools2026/issues/2) | `feature/phase1-S01-name-copy` | `[ ]` |
+| S02 | F1-07 | 行操作 | 12h | スコープ | [#3](https://github.com/jasonw-lab/RelaxTools2026/issues/3) | `feature/phase1-S02-row-ops` | `[ ]` |
+| S03 | F1-01 | 結合セル安全コピペ | 16h | **振る舞い忠実** | [#4](https://github.com/jasonw-lab/RelaxTools2026/issues/4) | `feature/phase1-S03-merged-copy` | `[ ]` |
+| S04 | F1-09 | CSV ペースト | 8h | スコープ | [#5](https://github.com/jasonw-lab/RelaxTools2026/issues/5) | `feature/phase1-S04-csv-paste` | `[ ]` |
+| S05 | F1-08 | CSV 読込 | 16h | スコープ | [#6](https://github.com/jasonw-lab/RelaxTools2026/issues/6) | `feature/phase1-S05-csv-load` | `[ ]` |
+| S06 | F1-06 | ファイル一覧 | 12h | スコープ | [#7](https://github.com/jasonw-lab/RelaxTools2026/issues/7) | `feature/phase1-S06-file-list` | `[ ]` |
+| S07 | F1-10 | Markdown 変換 | 12h | スコープ | [#8](https://github.com/jasonw-lab/RelaxTools2026/issues/8) | `feature/phase1-S07-markdown` | `[ ]` |
+| S08 | F1-05 | ブック分割マージ | 20h | スコープ | [#9](https://github.com/jasonw-lab/RelaxTools2026/issues/9) | `feature/phase1-S08-book-split-merge` | `[ ]` |
+| S09 | F1-03 | 拡張検索 | 32h | **振る舞い忠実** | [#10](https://github.com/jasonw-lab/RelaxTools2026/issues/10) | `feature/phase1-S09-grep` | `[ ]` |
+| S10 | F1-04 | シート比較 MVP | 24h | **振る舞い忠実** ★ | [#11](https://github.com/jasonw-lab/RelaxTools2026/issues/11) | `feature/phase1-S10-sheet-diff` | `[ ]` |
+| S11 | F1-04 | 品質磨き | 8〜12h | **振る舞い忠実** ★ | [#12](https://github.com/jasonw-lab/RelaxTools2026/issues/12) | `feature/phase1-S11-sheet-diff-polish` | `[ ]` |
+
+**合計**: 166〜170h
+
+### Sprint 内 autonomous フロー
+
+1. feature ブランチ作成 (develop 起点)
+2. 仕様確認 (要件定義 v2.3 / 機能比較表 / 振る舞い忠実なら元 VBA 読込)
+3. Features/{Name}/{Name}Command.cs + Core.cs 実装
+4. Ribbon.xml + MyRibbon.cs 紐付け
+5. xUnit テスト追加
+6. `dotnet build` 警告 0 + `dotnet test` 全緑
+7. 最小 E2E (golden + edge 1〜2、全網羅不要)
+8. commit + push
+9. `gh pr create --draft` で Draft PR、本文に手動スモークチェックリスト
+10. ユーザーへ PR URL 通知 → 人間レビュー + .xll 手動スモーク → merge
+
+### 振る舞い忠実 Sprint (S03 / S09 / S10 / S11)
+
+実装前に CLAUDE.md「オリジナル参照ルール」表を再確認、元 VBA を **読む**（コピー禁止）、エッジケースを Issue Acceptance Criteria に転記、テストケースを元 VBA の挙動と一致させる。
