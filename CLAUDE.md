@@ -114,6 +114,17 @@ src/RelaxToolsNext/bin/Debug/net8.0-windows/publish/RelaxToolsNext-AddIn64-packe
 - Excel COM オブジェクトは using/try-finally で `Marshal.ReleaseComObject` に頼らず GC 任せ（Excel-DNA 推奨）
 - **Command は `Excel.Application` を引数または DI で受ける**（Phase 1 で `IExcelApplicationProvider` 経由に移行、ADR-009 / L2 統合テスト駆動可能化のため）。Phase 0 では `ExcelDnaUtil.Application` 直参照可
 
+## 実装後の最小 E2E テスト
+
+機能実装が終わったら、**全パターン網羅は不要**。代表的な動作だけ通して動くことを確認する。
+
+- 範囲: **golden path 1 本 + 主要エッジ 1〜2 本** で十分（例: 文字種変換なら「全角→半角」「空セル」のみ）
+- 方法: xUnit による Core レベルの E2E でも、`.xll` を Excel に手動読込しての手動スモークでも可（機能の性質で選ぶ）
+- アウトプット: **人間が読めるサマリ** を会話 or `docs/06_progress.md` に残す（合否 + 試したケース箇条書き、ログ全文の貼り付けはしない）
+- 失敗が出たら直す。修正不能なら `docs/questions.md` に課題化して進む
+
+> Phase 0 は「動くデモが作れるか」の判定が目的。テストは安全網であって網羅対象ではない。
+
 ## Phase 0 撤退判定基準（要件定義 §14.2）
 
 - 80h で MVP 7 機能のうち **4 機能以上が動かない場合 → 撤退**
