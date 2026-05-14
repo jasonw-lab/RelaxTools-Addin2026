@@ -10,6 +10,7 @@
   <ItemGroup>
     <PackageReference Include="ExcelDna.AddIn" Version="*-*" />
     <PackageReference Include="ExcelDna.Interop" Version="*-*" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>

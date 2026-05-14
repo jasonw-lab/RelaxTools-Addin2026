@@ -3,10 +3,14 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using ExcelDna.Integration.CustomUI;
 using RelaxToolsNext.Features.A1Save;
+using RelaxToolsNext.Features.BookSplitMerge;
 using RelaxToolsNext.Features.CharConvert;
 using RelaxToolsNext.Features.CrossCursor;
 using RelaxToolsNext.Features.CsvPaste;
+using RelaxToolsNext.Features.CsvRead;
+using RelaxToolsNext.Features.FileList;
 using RelaxToolsNext.Features.Hanko;
+using RelaxToolsNext.Features.Markdown;
 using RelaxToolsNext.Features.MergedCellPaste;
 using RelaxToolsNext.Features.NameCopy;
 using RelaxToolsNext.Features.ParagraphNumber;
@@ -101,6 +105,28 @@ public class MyRibbon : ExcelRibbon
     // F1-09 CSV ペースト
     public void OnCsvPaste(IRibbonControl control)
         => SafeRun(() => new CsvPasteCommand().Execute());
+
+    // F1-08 CSV 読込
+    public void OnCsvRead(IRibbonControl control)
+        => SafeRun(() => new CsvReadCommand().Execute());
+
+    // F1-06 ファイル一覧
+    public void OnFileList(IRibbonControl control)
+        => SafeRun(() => new FileListCommand().Execute());
+
+    // F1-10 Markdown 変換 (2 方向)
+    public void OnExcelToMarkdown(IRibbonControl control)
+        => SafeRun(() => new MarkdownCommand().Execute(MarkdownMode.ExcelToMarkdown));
+
+    public void OnMarkdownToExcel(IRibbonControl control)
+        => SafeRun(() => new MarkdownCommand().Execute(MarkdownMode.MarkdownToExcel));
+
+    // F1-05 ブック分割マージ (2 操作)
+    public void OnBookSplit(IRibbonControl control)
+        => SafeRun(() => new BookSplitMergeCommand().Execute(BookSplitMergeMode.Split));
+
+    public void OnBookMerge(IRibbonControl control)
+        => SafeRun(() => new BookSplitMergeCommand().Execute(BookSplitMergeMode.Merge));
 
     private static void SafeRun(Action action)
     {
