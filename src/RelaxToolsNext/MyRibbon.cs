@@ -5,9 +5,12 @@ using ExcelDna.Integration.CustomUI;
 using RelaxToolsNext.Features.A1Save;
 using RelaxToolsNext.Features.CharConvert;
 using RelaxToolsNext.Features.CrossCursor;
+using RelaxToolsNext.Features.CsvPaste;
 using RelaxToolsNext.Features.Hanko;
+using RelaxToolsNext.Features.MergedCellPaste;
 using RelaxToolsNext.Features.NameCopy;
 using RelaxToolsNext.Features.ParagraphNumber;
+using RelaxToolsNext.Features.RowOps;
 using RelaxToolsNext.License;
 
 namespace RelaxToolsNext;
@@ -71,6 +74,33 @@ public class MyRibbon : ExcelRibbon
 
     public void OnCopySheetList(IRibbonControl control)
         => SafeRun(() => new NameCopyCommand().Execute(NameCopyMode.SheetList));
+
+    // F1-07 行操作 (4 variants)
+    public void OnRowInsert(IRibbonControl control)
+        => SafeRun(() => new RowOpsCommand().Execute(RowOpsMode.Insert));
+
+    public void OnRowDuplicate(IRibbonControl control)
+        => SafeRun(() => new RowOpsCommand().Execute(RowOpsMode.Duplicate));
+
+    public void OnRowDuplicateN(IRibbonControl control)
+        => SafeRun(() => new RowOpsCommand().Execute(RowOpsMode.DuplicateN));
+
+    public void OnRowDelete(IRibbonControl control)
+        => SafeRun(() => new RowOpsCommand().Execute(RowOpsMode.Delete));
+
+    // F1-01 結合セル安全コピペ (3 variants, 象徴機能)
+    public void OnMergedCopy(IRibbonControl control)
+        => SafeRun(() => new MergedCellPasteCommand().Execute(MergedCellMode.Copy));
+
+    public void OnMergedPasteValue(IRibbonControl control)
+        => SafeRun(() => new MergedCellPasteCommand().Execute(MergedCellMode.PasteValue));
+
+    public void OnMergedPasteFormula(IRibbonControl control)
+        => SafeRun(() => new MergedCellPasteCommand().Execute(MergedCellMode.PasteFormula));
+
+    // F1-09 CSV ペースト
+    public void OnCsvPaste(IRibbonControl control)
+        => SafeRun(() => new CsvPasteCommand().Execute());
 
     private static void SafeRun(Action action)
     {
