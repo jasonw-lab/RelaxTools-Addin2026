@@ -43,6 +43,13 @@
                   screentip="選択範囲に 1, 1.1, 1.1.1 形式の章番号を自動付与"/>
         </group>
 
+        <group id="grpNameCopy" label="名前コピー">
+          <button id="btnCopyBookName" label="ブック名" onAction="OnCopyBookName" screentip="アクティブブックの名前をクリップボードへ (例: Book1.xlsx)"/>
+          <button id="btnCopyBookFullPath" label="フルパス" onAction="OnCopyBookFullPath" screentip="アクティブブックのフルパスをクリップボードへ"/>
+          <button id="btnCopyBookFullPathUnc" label="フルパス(UNC)" onAction="OnCopyBookFullPathUnc" screentip="ネットワークドライブを UNC に変換したフルパスをクリップボードへ"/>
+          <button id="btnCopySheetList" label="シート名一覧" onAction="OnCopySheetList" screentip="全シート名を改行区切りでクリップボードへ"/>
+        </group>
+
         <group id="grpSettings" label="設定">
           <button id="btnLicense" label="ライセンス情報" onAction="OnShowLicenseInfo"/>
         </group>
