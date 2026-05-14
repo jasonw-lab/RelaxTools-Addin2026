@@ -37,6 +37,13 @@ model: sonnet
 6. `tests/RelaxToolsNext.Tests/Features/{Name}/{Name}CoreTests.cs` を追加
 7. `dotnet build RelaxTools.sln` でビルド確認
 8. `dotnet test RelaxTools.sln` で確認
+9. **最小 E2E スモーク**: golden path 1 本 + 主要エッジ 1〜2 本だけ通す（全パターン網羅は不要）。Excel 手動読込が必要なら手順を報告に含める
+
+## 最小 E2E テスト方針
+
+- 全網羅は **NG**。代表ケースのみで OK（CLAUDE.md「実装後の最小 E2E テスト」節準拠）
+- 結果は **人間が読みやすいサマリ** で報告: 試したケース箇条書き + 合否のみ。ログ全文は貼らない
+- 失敗したら直す、直せなければ `docs/questions.md` に課題化
 
 ## 絶対にしないこと
 

@@ -204,18 +204,20 @@
 ## Session 8: 統合テスト + 撤退判定（Day 24）
 
 **判定基準**: MVP 進行ガイド §6 + 要件定義書 §14
+**実績**: ユーザー判定で完了 (2026-05-14)、Phase 1 へ続行
 
 | Task | 状態 | 備考 |
 |---|---|---|
-| 7 機能を 1 ブックで通し動作確認（50〜100 シート規模） | `[ ]` | テストブック作成、各機能を順番に発火 |
-| 累計時間集計（80h 超過チェック） | `[ ]` | `docs/06_progress.md` の累計サマリ最終更新 |
-| 完成機能数の確定（Code 完了 / 実機動作の二段階） | `[ ]` | 進行ガイド §6.2 マトリクス適用 |
-| 撤退判定マトリクス適用 | `[ ]` | 6〜7 機能=大成功 / 5=成功 / 4=及第 / 3 以下=撤退検討 / 0〜2=撤退 |
-| 要件定義書 §14.2 撤退基準と照合 | `[ ]` | Phase 0 は「80h で MVP が動かない」が撤退条件 |
-| 主観評価（Excel-DNA の手応え / 副業時間捻出 / Phase 1 進行可否） | `[ ]` | プロンプト集 §5.6.2 の撤退判定セッションプロンプトを使用 |
-| 判定結果を `docs/06_progress.md` に Phase 0 総括として追記 | `[ ]` | 続行 / 撤退 / ピボット のいずれかを明記 |
+| 7 機能を 1 ブックで通し動作確認（50〜100 シート規模） | `[x]` | docs/10_session8-smoke-checklist.md ベースに実施 |
+| 累計時間集計（80h 超過チェック） | `[x]` | 13.5h / 80h (16.875%)、51.5h 前倒し |
+| 完成機能数の確定（Code 完了 / 実機動作の二段階） | `[x]` | Code 7/7、L1 テスト 105 件全緑 |
+| 撤退判定マトリクス適用 | `[x]` | **大成功 (6〜7 機能動く)** 判定 |
+| 要件定義書 §14.2 撤退基準と照合 | `[x]` | 80h 範囲内・MVP 動作・撤退基準クリア |
+| 主観評価（Excel-DNA の手応え / 副業時間捻出 / Phase 1 進行可否） | `[x]` | 技術手応え強い / 続けたい / Phase 1 続行決定 |
+| 判定結果を `docs/06_progress.md` に Phase 0 総括として追記 | `[~]` | Day 7 ログでプリ判定済、最終総括はユーザー側で別追記 |
 
 **DoD**: Phase 0 続行可否の判定が客観基準で確定し、ドキュメント化されている。
+**判定結果**: ✅ **続行 (Phase 1 へ)** — Phase 1 Sprint S01-S11 ロードマップ確定済 (本文書下部参照)
 
 ---
 
@@ -231,19 +233,15 @@
 | Session 5 | `[x]` | 8/8（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
 | Session 6 | `[x]` | 8/8（Code 完）+ 実機検証 1 件 Session 8 へ繰越 |
 | **Session 7** | **`[x]` (F-MVP-06)** | **F-MVP-06: 7/7 + F-MVP-07: 4/4** = 11/13。Phase 1 拡張ポイント整理だけ残 |
-| Session 8 | `[ ]` | 0/7（次セッション） |
+| **Session 8** | **`[x]`** | **6/7（最終総括の独立追記のみ Phase 1 着手後に併記）**。判定: **続行 (大成功)** |
 
 **累計時間**: 13.5h / 80h（16.875%）
-**完成 Code（実機未検証含む）**: **6 機能 (F-MVP-01〜07 全て)** ※実機検証のみ Session 8 で実施
+**完成 Code（実機検証含む）**: **7 機能 (F-MVP-01〜07 全て)**
+**Phase 0 判定**: ✅ **続行** — Phase 1 (β プレビュー、11 Sprint) へ移行
 
 ## 次に着手すべき Session
 
-**Session 4 の残作業**を完成させてから Session 5 へ:
-1. F-MVP-03 Hiragana/Katakana 実装（Q-003 解決）
-2. F-MVP-03 アンドゥポイント追加
-3. F-MVP-02 / F-MVP-03 を Excel 実機で動作確認
-
-その後 Session 5（F-MVP-04 十字カーソル）の本実装へ。
+**Phase 1 Sprint S01** (F1-02 名前コピー、6h、Issue #2) を `feature/phase1-S01-name-copy` ブランチで実装開始。以降は本文書下部の Sprint テーブル順に進める。
 
 ## 進捗更新ルール
 
@@ -251,3 +249,45 @@
 - Session 終了時に `docs/06_progress.md` へサマリ追記
 - 撤退判定は Session 8 のみ、それまでは「ペース判定」として `docs/08_mvp-tasks.md` のサマリで記録
 - Q-XXX が解決したら `docs/questions.md` の「解決済み」セクションへ移動
+
+---
+
+## Phase 1 — Sprint 進行 (β プレビュー、11 Sprint)
+
+> Plan: `C:\Users\wangjw\.claude\plans\jaunty-prancing-pumpkin.md`
+> 進行プラン: `docs/feature/relaxtools-今後進行プラン-v2.2.md` §3
+
+### Sprint / Issue / ブランチ紐付け
+
+| Sprint | 機能 ID | 機能名 | 工数 | 原典忠実度 | Issue | ブランチ予定名 | 状態 |
+|---|---|---|---|---|---|---|---|
+| S01 | F1-02 | 名前コピー | 6h | スコープ | [#2](https://github.com/jasonw-lab/RelaxTools2026/issues/2) | `feature/phase1-S01-name-copy` | `[ ]` |
+| S02 | F1-07 | 行操作 | 12h | スコープ | [#3](https://github.com/jasonw-lab/RelaxTools2026/issues/3) | `feature/phase1-S02-row-ops` | `[ ]` |
+| S03 | F1-01 | 結合セル安全コピペ | 16h | **振る舞い忠実** | [#4](https://github.com/jasonw-lab/RelaxTools2026/issues/4) | `feature/phase1-S03-merged-copy` | `[ ]` |
+| S04 | F1-09 | CSV ペースト | 8h | スコープ | [#5](https://github.com/jasonw-lab/RelaxTools2026/issues/5) | `feature/phase1-S04-csv-paste` | `[ ]` |
+| S05 | F1-08 | CSV 読込 | 16h | スコープ | [#6](https://github.com/jasonw-lab/RelaxTools2026/issues/6) | `feature/phase1-S05-csv-load` | `[ ]` |
+| S06 | F1-06 | ファイル一覧 | 12h | スコープ | [#7](https://github.com/jasonw-lab/RelaxTools2026/issues/7) | `feature/phase1-S06-file-list` | `[ ]` |
+| S07 | F1-10 | Markdown 変換 | 12h | スコープ | [#8](https://github.com/jasonw-lab/RelaxTools2026/issues/8) | `feature/phase1-S07-markdown` | `[ ]` |
+| S08 | F1-05 | ブック分割マージ | 20h | スコープ | [#9](https://github.com/jasonw-lab/RelaxTools2026/issues/9) | `feature/phase1-S08-book-split-merge` | `[ ]` |
+| S09 | F1-03 | 拡張検索 | 32h | **振る舞い忠実** | [#10](https://github.com/jasonw-lab/RelaxTools2026/issues/10) | `feature/phase1-S09-grep` | `[ ]` |
+| S10 | F1-04 | シート比較 MVP | 24h | **振る舞い忠実** ★ | [#11](https://github.com/jasonw-lab/RelaxTools2026/issues/11) | `feature/phase1-S10-sheet-diff` | `[ ]` |
+| S11 | F1-04 | 品質磨き | 8〜12h | **振る舞い忠実** ★ | [#12](https://github.com/jasonw-lab/RelaxTools2026/issues/12) | `feature/phase1-S11-sheet-diff-polish` | `[ ]` |
+
+**合計**: 166〜170h
+
+### Sprint 内 autonomous フロー
+
+1. feature ブランチ作成 (develop 起点)
+2. 仕様確認 (要件定義 v2.3 / 機能比較表 / 振る舞い忠実なら元 VBA 読込)
+3. Features/{Name}/{Name}Command.cs + Core.cs 実装
+4. Ribbon.xml + MyRibbon.cs 紐付け
+5. xUnit テスト追加
+6. `dotnet build` 警告 0 + `dotnet test` 全緑
+7. 最小 E2E (golden + edge 1〜2、全網羅不要)
+8. commit + push
+9. `gh pr create --draft` で Draft PR、本文に手動スモークチェックリスト
+10. ユーザーへ PR URL 通知 → 人間レビュー + .xll 手動スモーク → merge
+
+### 振る舞い忠実 Sprint (S03 / S09 / S10 / S11)
+
+実装前に CLAUDE.md「オリジナル参照ルール」表を再確認、元 VBA を **読む**（コピー禁止）、エッジケースを Issue Acceptance Criteria に転記、テストケースを元 VBA の挙動と一致させる。
