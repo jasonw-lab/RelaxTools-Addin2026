@@ -57,9 +57,9 @@ public sealed class SheetDiffCommand
             app.ScreenUpdating = false;
             app.Calculation = Excel.XlCalculation.xlCalculationManual;
 
-            var arrA = ReadSheetAsArray((Excel.Worksheet)workbook.Worksheets[sheetA]);
-            var arrB = ReadSheetAsArray((Excel.Worksheet)workbook.Worksheets[sheetB]);
-            var diffs = SheetDiffCore.CompareValues(arrA, arrB);
+            var regionA = ReadSheetAsRegion((Excel.Worksheet)workbook.Worksheets[sheetA]);
+            var regionB = ReadSheetAsRegion((Excel.Worksheet)workbook.Worksheets[sheetB]);
+            var diffs = SheetDiffCore.CompareSheets(regionA, regionB);
             stopwatch.Stop();
 
             OutputDiffSheet(workbook, sheetA, sheetB, diffs, stopwatch.Elapsed);
@@ -92,21 +92,23 @@ public sealed class SheetDiffCommand
         }
     }
 
-    private static string?[,] ReadSheetAsArray(Excel.Worksheet ws)
+    private static SheetRegion ReadSheetAsRegion(Excel.Worksheet ws)
     {
         var used = ws.UsedRange;
-        if (used is null) return new string?[0, 0];
+        if (used is null) return new SheetRegion(1, 1, new string?[0, 0]);
         var rows = used.Rows.Count;
         var cols = used.Columns.Count;
+        var startRow = used.Row;
+        var startCol = used.Column;
 
         var arr = new string?[rows, cols];
         object? raw = used.Value2;
-        if (raw is null) return arr;
+        if (raw is null) return new SheetRegion(startRow, startCol, arr);
 
         if (rows == 1 && cols == 1)
         {
             arr[0, 0] = raw.ToString();
-            return arr;
+            return new SheetRegion(startRow, startCol, arr);
         }
 
         var src = (object[,])raw;
@@ -117,7 +119,7 @@ public sealed class SheetDiffCommand
                 arr[r - 1, c - 1] = src[r, c]?.ToString();
             }
         }
-        return arr;
+        return new SheetRegion(startRow, startCol, arr);
     }
 
     private static void OutputDiffSheet(Excel.Workbook workbook, string sheetA, string sheetB,
@@ -135,7 +137,7 @@ public sealed class SheetDiffCommand
         data[1, 2] = sheetB;
         for (int i = 0; i < diffs.Count; i++)
         {
-            data[i + 2, 0] = $"R{diffs[i].Row + 1}C{diffs[i].Col + 1}";
+            data[i + 2, 0] = $"R{diffs[i].Row}C{diffs[i].Col}";
             data[i + 2, 1] = diffs[i].ValueA;
             data[i + 2, 2] = diffs[i].ValueB;
         }

@@ -11,8 +11,15 @@ namespace RelaxToolsNext.Features.GrepSearch;
 public static class GrepSearchCore
 {
     /// <summary>
+    /// 1 マッチあたりの Regex 評価タイムアウト。catastrophic backtracking で
+    /// UI スレッドが固まらないよう短く設定する。
+    /// </summary>
+    public static readonly TimeSpan MatchTimeout = TimeSpan.FromSeconds(1);
+
+    /// <summary>
     /// オプションから <see cref="Regex"/> インスタンスを構築する。
     /// UseRegex=false の場合は文字列としてエスケープして使う。
+    /// 評価タイムアウト (<see cref="MatchTimeout"/>) を必ず付与する。
     /// </summary>
     public static Regex BuildRegex(GrepOptions options)
     {
@@ -23,18 +30,34 @@ public static class GrepSearchCore
         var pattern = options.UseRegex ? options.Keyword : Regex.Escape(options.Keyword);
         var regexOptions = RegexOptions.Compiled;
         if (!options.CaseSensitive) regexOptions |= RegexOptions.IgnoreCase;
-        return new Regex(pattern, regexOptions);
+        return new Regex(pattern, regexOptions, MatchTimeout);
     }
 
     /// <summary>
     /// テキストがパターンにマッチするか。null・空は false。
+    /// catastrophic backtracking などでタイムアウトした場合は false を返し、呼出側で
+    /// <c>timedOut</c> を確認できるようにする。
     /// </summary>
-    public static bool IsMatch(string? text, Regex regex)
+    public static bool IsMatch(string? text, Regex regex, out bool timedOut)
     {
         ArgumentNullException.ThrowIfNull(regex);
+        timedOut = false;
         if (string.IsNullOrEmpty(text)) return false;
-        return regex.IsMatch(text);
+        try
+        {
+            return regex.IsMatch(text);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            timedOut = true;
+            return false;
+        }
     }
+
+    /// <summary>
+    /// 後方互換: タイムアウト状態を呼出側で気にしない用途。
+    /// </summary>
+    public static bool IsMatch(string? text, Regex regex) => IsMatch(text, regex, out _);
 }
 
 /// <summary>

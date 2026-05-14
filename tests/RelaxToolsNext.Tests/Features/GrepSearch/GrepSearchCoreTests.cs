@@ -62,4 +62,34 @@ public class GrepSearchCoreTests
         var rx = new Regex("foo");
         Assert.True(GrepSearchCore.IsMatch("foobar", rx));
     }
+
+    // ---- P2-004 修正: タイムアウト ----
+
+    [Fact]
+    public void BuildRegex_AlwaysIncludesMatchTimeout()
+    {
+        var opt = new GrepOptions("foo", UseRegex: false, CaseSensitive: false, AllSheets: true, IncludeShapes: false);
+        var rx = GrepSearchCore.BuildRegex(opt);
+
+        Assert.Equal(GrepSearchCore.MatchTimeout, rx.MatchTimeout);
+    }
+
+    [Fact]
+    public void IsMatch_CatastrophicBacktracking_TimesOutWithoutHang()
+    {
+        // (a+)+$ + 非マッチ末尾は典型的な catastrophic backtracking パターン
+        var opt = new GrepOptions("(a+)+$", UseRegex: true, CaseSensitive: true, AllSheets: true, IncludeShapes: false);
+        var rx = GrepSearchCore.BuildRegex(opt);
+        var input = new string('a', 30) + "!"; // 末尾が a でないため失敗まで指数的試行
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var matched = GrepSearchCore.IsMatch(input, rx, out var timedOut);
+        stopwatch.Stop();
+
+        Assert.False(matched);
+        Assert.True(timedOut);
+        // 1 秒 + 多少のオーバーヘッドで打ち切られるはず
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5),
+            $"タイムアウト検出に {stopwatch.Elapsed.TotalSeconds:F1} 秒かかりました (5 秒以内が想定)。");
+    }
 }

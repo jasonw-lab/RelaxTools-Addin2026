@@ -25,6 +25,7 @@ public sealed class GrepSearchCommand
 
         var regex = GrepSearchCore.BuildRegex(options);
         var results = new List<GrepResult>();
+        var timeoutCount = 0;
 
         var screen = app.ScreenUpdating;
         try
@@ -36,13 +37,23 @@ public sealed class GrepSearchCommand
 
             foreach (var ws in sheets)
             {
-                SearchCells(ws, regex, results);
-                if (options.IncludeShapes) SearchShapes(ws, regex, results);
+                SearchCells(ws, regex, results, ref timeoutCount);
+                if (options.IncludeShapes) SearchShapes(ws, regex, results, ref timeoutCount);
             }
         }
         finally
         {
             app.ScreenUpdating = screen;
+        }
+
+        if (timeoutCount > 0)
+        {
+            MessageBox.Show(
+                $"パターンが複雑で {timeoutCount} 件のセル/シェイプを評価タイムアウトしました " +
+                $"(各 {GrepSearchCore.MatchTimeout.TotalSeconds:F0} 秒上限)。\n" +
+                "正規表現を見直してください (例: (a+)+ のようなネスト量化子を避ける)。",
+                "RelaxToolsNext - 検索タイムアウト",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         if (results.Count == 0)
@@ -87,7 +98,7 @@ public sealed class GrepSearchCommand
         return new GrepOptions(keyword, useRegex, caseSensitive, allSheets, includeShapes);
     }
 
-    private static void SearchCells(Excel.Worksheet ws, Regex regex, List<GrepResult> results)
+    private static void SearchCells(Excel.Worksheet ws, Regex regex, List<GrepResult> results, ref int timeoutCount)
     {
         var used = ws.UsedRange;
         if (used is null) return;
@@ -103,10 +114,11 @@ public sealed class GrepSearchCommand
         {
             // 単一セルは object[,] にならない
             var text = raw.ToString();
-            if (GrepSearchCore.IsMatch(text, regex))
+            if (GrepSearchCore.IsMatch(text, regex, out var to))
             {
                 results.Add(new GrepResult(ws.Name, $"R{used.Row}C{used.Column}", text ?? "", GrepResultKind.Cell));
             }
+            if (to) timeoutCount++;
             return;
         }
 
@@ -118,16 +130,17 @@ public sealed class GrepSearchCommand
             for (int c = 1; c <= cols; c++)
             {
                 var v = arr[r, c]?.ToString();
-                if (GrepSearchCore.IsMatch(v, regex))
+                if (GrepSearchCore.IsMatch(v, regex, out var to))
                 {
                     var addr = $"R{firstRow + r - 1}C{firstCol + c - 1}";
                     results.Add(new GrepResult(ws.Name, addr, v ?? "", GrepResultKind.Cell));
                 }
+                if (to) timeoutCount++;
             }
         }
     }
 
-    private static void SearchShapes(Excel.Worksheet ws, Regex regex, List<GrepResult> results)
+    private static void SearchShapes(Excel.Worksheet ws, Regex regex, List<GrepResult> results, ref int timeoutCount)
     {
         foreach (Excel.Shape shp in ws.Shapes)
         {
@@ -141,10 +154,11 @@ public sealed class GrepSearchCommand
             }
             catch { /* シェイプによっては TextFrame 取得が失敗するので無視 */ }
 
-            if (GrepSearchCore.IsMatch(text, regex))
+            if (GrepSearchCore.IsMatch(text, regex, out var to))
             {
                 results.Add(new GrepResult(ws.Name, shp.Name, text ?? "", GrepResultKind.Shape));
             }
+            if (to) timeoutCount++;
         }
     }
 

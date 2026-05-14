@@ -39,6 +39,9 @@ public sealed class BookSplitMergeCommand
         if (dlg.ShowDialog() != DialogResult.OK) return;
 
         var folder = dlg.SelectedPath;
+        // 同一実行内 + 既存ファイル両方を回避するための重複チェック (大小区別なし、Windows FS 準拠)
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         var screen = app.ScreenUpdating;
         var alerts = app.DisplayAlerts;
         try
@@ -52,11 +55,12 @@ public sealed class BookSplitMergeCommand
                 ws.Copy();
                 var newWb = app.ActiveWorkbook;
                 var sanitized = BookSplitMergeCore.SanitizeSheetName(ws.Name);
-                var path = Path.Combine(folder, sanitized + ".xlsx");
+                // 31 文字制限はシート名側、ファイル名は OS 制約のみ。サニタイズ後の名前は安全。
+                var path = BookSplitMergeCore.MakeUniqueFilePath(folder, sanitized, ".xlsx", taken);
                 newWb.SaveAs(path, Excel.XlFileFormat.xlOpenXMLWorkbook);
                 newWb.Close(SaveChanges: false);
             }
-            MessageBox.Show($"分割完了: {folder}", "RelaxToolsNext",
+            MessageBox.Show($"分割完了: {folder}\n出力 {taken.Count} ファイル", "RelaxToolsNext",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         finally
