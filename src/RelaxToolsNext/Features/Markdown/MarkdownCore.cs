@@ -80,10 +80,44 @@ public static class MarkdownCore
     private static IReadOnlyList<string> SplitRow(string line)
     {
         var trimmed = line.Trim();
-        // 先頭・末尾の '|' を剥がす
+        // 先頭・末尾の '|' を剥がす (バックスラッシュエスケープは保持)
         if (trimmed.StartsWith('|')) trimmed = trimmed.Substring(1);
-        if (trimmed.EndsWith('|')) trimmed = trimmed.Substring(0, trimmed.Length - 1);
-        return trimmed.Split('|').Select(s => UnescapeCell(s.Trim())).ToList();
+        if (trimmed.EndsWith('|') && !EndsWithEscapedPipe(trimmed))
+            trimmed = trimmed.Substring(0, trimmed.Length - 1);
+
+        // バックスラッシュエスケープ (\\, \|) を考慮した手書きスキャナで分割
+        var cells = new List<string>();
+        var current = new StringBuilder();
+        for (int i = 0; i < trimmed.Length; i++)
+        {
+            var c = trimmed[i];
+            if (c == '\\' && i + 1 < trimmed.Length)
+            {
+                // エスケープシーケンスはそのまま追記、後続文字も取り込む
+                current.Append(c);
+                current.Append(trimmed[i + 1]);
+                i++;
+                continue;
+            }
+            if (c == '|')
+            {
+                cells.Add(UnescapeCell(current.ToString().Trim()));
+                current.Clear();
+                continue;
+            }
+            current.Append(c);
+        }
+        cells.Add(UnescapeCell(current.ToString().Trim()));
+        return cells;
+    }
+
+    private static bool EndsWithEscapedPipe(string s)
+    {
+        // 末尾 '|' の直前がバックスラッシュ (かつ偶数個でない) ならエスケープ済み
+        if (s.Length < 2 || s[s.Length - 1] != '|') return false;
+        int backslashes = 0;
+        for (int i = s.Length - 2; i >= 0 && s[i] == '\\'; i--) backslashes++;
+        return backslashes % 2 == 1;
     }
 
     private static string EscapeCell(string? v)

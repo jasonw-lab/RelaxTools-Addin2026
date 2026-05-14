@@ -75,4 +75,43 @@ public class MarkdownCoreTests
     {
         Assert.Empty(MarkdownCore.Parse(""));
     }
+
+    // ---- P2-003 修正: round-trip ----
+
+    [Fact]
+    public void RoundTrip_PipeInCell_PreservedAsSingleColumn()
+    {
+        // 元のセル値 `a|b` は Serialize で `a\|b` にエスケープされ、
+        // Parse 側はバックスラッシュエスケープを考慮して 1 セルとして復元できなければならない
+        var original = new[,] { { "h1", "h2" }, { "a|b", "c" } };
+
+        var md = MarkdownCore.Serialize(original);
+        var parsed = MarkdownCore.Parse(md);
+
+        Assert.Equal(2, parsed.Count);
+        Assert.Equal(new[] { "h1", "h2" }, parsed[0]);
+        Assert.Equal(new[] { "a|b", "c" }, parsed[1]);
+    }
+
+    [Fact]
+    public void RoundTrip_MultiplePipesInOneCell_AllPreserved()
+    {
+        var original = new[,] { { "h" }, { "a|b|c|d" } };
+
+        var md = MarkdownCore.Serialize(original);
+        var parsed = MarkdownCore.Parse(md);
+
+        Assert.Equal("a|b|c|d", parsed[1][0]);
+    }
+
+    [Fact]
+    public void RoundTrip_BackslashAndPipeMixed_Preserved()
+    {
+        var original = new[,] { { "h" }, { @"a\b|c" } };
+
+        var md = MarkdownCore.Serialize(original);
+        var parsed = MarkdownCore.Parse(md);
+
+        Assert.Equal(@"a\b|c", parsed[1][0]);
+    }
 }
