@@ -50,6 +50,23 @@
           <button id="btnCopySheetList" label="シート名一覧" onAction="OnCopySheetList" screentip="全シート名を改行区切りでクリップボードへ"/>
         </group>
 
+        <group id="grpRowOps" label="行操作">
+          <button id="btnRowInsert" label="行挿入" onAction="OnRowInsert" screentip="選択行の上に同数の空行を挿入"/>
+          <button id="btnRowDuplicate" label="行複製" onAction="OnRowDuplicate" screentip="選択行を 1 回複製して直下に挿入"/>
+          <button id="btnRowDuplicateN" label="N行複製" onAction="OnRowDuplicateN" screentip="選択行を指定回数複製して直下に挿入"/>
+          <button id="btnRowDelete" label="行削除" onAction="OnRowDelete" screentip="選択行を削除"/>
+        </group>
+
+        <group id="grpMergedPaste" label="結合セル安全コピペ">
+          <button id="btnMergedCopy" label="結合コピー" size="large" image="Image1" onAction="OnMergedCopy" screentip="結合セルを含む範囲を TSV としてクリップボードへ。結合崩れなし"/>
+          <button id="btnMergedPasteVal" label="値ペースト" onAction="OnMergedPasteValue" screentip="クリップボード TSV を結合保持して値ペースト"/>
+          <button id="btnMergedPasteFx" label="数式ペースト" onAction="OnMergedPasteFormula" screentip="クリップボード TSV を結合保持して数式ペースト"/>
+        </group>
+
+        <group id="grpCsvPaste" label="CSV">
+          <button id="btnCsvPaste" label="CSVペースト" onAction="OnCsvPaste" screentip="クリップボードの CSV/TSV を選択セル基点に展開"/>
+        </group>
+
         <group id="grpSettings" label="設定">
           <button id="btnLicense" label="ライセンス情報" onAction="OnShowLicenseInfo"/>
         </group>
